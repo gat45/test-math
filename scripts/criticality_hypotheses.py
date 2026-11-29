@@ -177,14 +177,21 @@ def run_experiments(out, dimensions, seeds, rho_targets, shears, gains,
                         "g_local_threshold": 1.0/rho if rho > 0 else math.inf,
                         "H": h, "r_eff": r_eff, "Gmax_gW": gmax_gw,
                         "lyapunov": le, "lyapunov_rep": rep,
-                        "chaos_label": (1 if le > 3.0*float(np.std(repeats, ddof=1)/math.sqrt(len(repeats))) else
-                                        0 if le < -3.0*float(np.std(repeats, ddof=1)/math.sqrt(len(repeats))) else -1)
-                                       if np.isfinite(le) and len(repeats) > 1 else -1,
-                        "lyapunov_se": float(np.std(repeats, ddof=1)/math.sqrt(len(repeats))) if len(repeats) > 1 else float("nan"),
+                        "chaos_label": -1,
+                        "lyapunov_se": float("nan"),
                         "resolvent_peak_grid": pmean,
                     })
                 finite = [v for v in repeats if np.isfinite(v)]
-                exponents.append(float(np.mean(finite)) if finite else float("nan"))
+                mean_le = float(np.mean(finite)) if finite else float("nan")
+                se_le = (float(np.std(finite, ddof=1)/math.sqrt(len(finite)))
+                         if len(finite) > 1 else float("nan"))
+                label = (1 if mean_le > 3.0*se_le else
+                         0 if mean_le < -3.0*se_le else -1) if np.isfinite(se_le) else -1
+                for row in rows[-len(repeats):]:
+                    row["chaos_label"] = label
+                    row["lyapunov_se"] = se_le
+                    row["lyapunov_mean_repeats"] = mean_le
+                exponents.append(mean_le)
             gc_lyap = estimate_zero_crossing(gains, exponents)
             matrix_rows.append({
                 "matrix_id": matrix_id, "family": family, "n": n,
