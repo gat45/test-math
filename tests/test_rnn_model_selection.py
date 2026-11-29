@@ -38,7 +38,7 @@ class ModelSelectionCorrectionTests(unittest.TestCase):
                     for gain in (0.8,1.2):
                         rho=0.7+0.1*matrix+offset
                         rows.append({"family":family,"matrix_id":matrix_id,"n":16,
-                          "rho":rho,"H":0.1*matrix,"alpha_w":alpha,
+                          "rho":rho,"H":0.1*matrix,"alpha_w":alpha,"g":gain,
                           "r_eff":2.0+matrix,"Z":alpha*rho*0.1,
                           "alpha_rho":alpha*rho,"lyapunov":rho-0.9+gain*0.01,
                           "Phi":rho+alpha*0.01,"chaos_label":int(rho>0.9)})
