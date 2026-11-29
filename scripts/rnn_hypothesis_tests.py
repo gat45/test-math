@@ -47,21 +47,32 @@ def transient_gain(w: np.ndarray, horizon: int = 30) -> Tuple[float, int]:
 
 def resolvent_peak(w: np.ndarray, points: int = 48, radius: float | None = None,
                    margin: float = 0.05) -> float:
-    """max ||(zI-W)^-1||_2 on |z|=(1+margin)*rho(W); grid diagnostic."""
+    """max ||(zI-W)^-1||_2 on |z|=(1+margin)*rho(W), using a circular grid.
+
+    The zero-radius case is undefined for this contour and raises ValueError.
+    All project modules use this same convention and the spectral 2-norm.
+    """
     w = np.asarray(w)
+    if w.ndim != 2 or w.shape[0] != w.shape[1]:
+        raise ValueError("W must be square")
+    if points < 8 or margin <= 0:
+        raise ValueError("points must be >=8 and margin must be positive")
     rho = spectral_radius(w)
-    if rho == 0.0:
-        return 0.0
     if radius is None:
+        if rho <= 0:
+            raise ValueError("Resolvent contour undefined when rho(W)=0")
         radius = (1.0 + margin) * rho
-    n = w.shape[0]; eye = np.eye(n, dtype=complex); peak = 0.0
+    if radius <= 0:
+        raise ValueError("Contour radius must be positive")
+    eye = np.eye(w.shape[0], dtype=complex)
+    peak = 0.0
     for theta in np.linspace(0.0, 2*np.pi, points, endpoint=False):
         z = radius * np.exp(1j*theta)
-        try:
-            smallest = float(np.linalg.svd(z*eye-w, compute_uv=False)[-1])
-            if smallest > 0: peak = max(peak, 1.0/smallest)
-        except np.linalg.LinAlgError: return float("inf")
-    return peak
+        smallest = float(np.linalg.svd(z*eye-w, compute_uv=False)[-1])
+        if smallest <= np.finfo(float).tiny:
+            return float("inf")
+        peak = max(peak, 1.0/smallest)
+    return float(peak)
 
 def make_matrix(kind: str, n: int, rho_target: float, seed: int,
                 strength: float = 0.0) -> np.ndarray:
@@ -123,7 +134,7 @@ def measure(kind: str, n: int, seed: int, strength: float,
             "gain_g":gain,"H":h,"r_participation":rpr,"r_entropy":rent,
             "Z_candidate":z,"lambda_phi_candidate":lambda_phi,"Phi_candidate":phi,
             "Gmax_30":gmax,"Gmax_argmax_k":gmax_k,
-            "resolvent_peak_unit_circle_grid":rsv,
+            "resolvent_peak_1p05rho_grid":rsv,
             "lyapunov_max_estimate":le,
             "chaos_label_lambda_positive":int(le>1e-3) if np.isfinite(le) else -1
         })
