@@ -70,20 +70,23 @@ def make_dataset(args):
        strengths=args.strengths if family=="jordan" else [0.0]
        for strength in strengths:
         for seed in args.seeds:
-         w=make_matrix(family,n,args.rho,seed,strength)
-         rho=spectral_radius(w); h=nonnormality_h(w)
+         for rho_target in args.rhos:
+          for alpha_value in args.alphas:
+           w=make_matrix(family,n,rho_target,seed,strength)
+           rho=spectral_radius(w); h=nonnormality_h(w)
+           args.alpha_w=alpha_value
          rpr=participation_rank(w); rent=entropy_rank(w)
-         z=args.alpha_w*rho*h if np.isfinite(h) else float("nan")
+           z=args.alpha_w*rho*h if np.isfinite(h) else float("nan")
          alpha_rho=args.alpha_w*rho
-         phi=(math.log(z)-args.lambda_phi*math.log(rpr)) if z>0 and rpr>0 else float("nan")
-         gmax,_=transient_gain(w,min(args.horizon,max(5,n)))
-         rsv=resolvent_peak(w,points=args.resolvent_points)
-         matrix_id=f"{family}|N{n}|s{seed}|j{strength:g}"
-         for g in args.gains:
-          lyap=top_lyapunov_rnn(w,g,seed+args.lyapunov_seed_offset,
-                                steps=args.steps,burn=args.burn)
-          if not np.isfinite(lyap): continue
-          rows.append({
+           phi=(math.log(z)-args.lambda_phi*math.log(rpr)) if z>0 and rpr>0 else float("nan")
+           gmax,_=transient_gain(w,min(args.horizon,max(5,n)))
+           rsv=resolvent_peak(w,points=args.resolvent_points)
+           matrix_id=f"{family}|N{n}|s{seed}|j{strength:g}|rho{rho:.4g}|a{args.alpha_w:.4g}"
+           for g in args.gains:
+            lyap=top_lyapunov_rnn(w,g,seed+args.lyapunov_seed_offset,
+                                  steps=args.steps,burn=args.burn)
+            if not np.isfinite(lyap): continue
+            rows.append({
             "matrix_id":matrix_id,"family":family,"n":n,"seed":seed,
             "strength":strength,"g":g,"rho":rho,"H":h,
             "alpha_w":args.alpha_w,"r_eff":rpr,"r_entropy":rent,
@@ -146,8 +149,8 @@ def main():
     ap.add_argument("--n",nargs="+",type=int,default=[24,40])
     ap.add_argument("--seeds",nargs="+",type=int,default=list(range(8)))
     ap.add_argument("--families",nargs="+",default=["normal","jordan","gaussian","sparse","lowrank_plus_noise"])
-    ap.add_argument("--rho",type=float,default=0.85)
-    ap.add_argument("--alpha-w",type=float,default=1.0)
+    ap.add_argument("--rhos",nargs="+",type=float,default=[0.55,0.85,1.15])
+    ap.add_argument("--alphas",nargs="+",type=float,default=[0.5,1.0,1.5])
     ap.add_argument("--lambda-phi",type=float,default=-0.07)
     ap.add_argument("--gains",nargs="+",type=float,default=[0.6,0.8,1.0,1.2,1.4])
     ap.add_argument("--strengths",nargs="+",type=float,default=[0.0,0.15,0.35,0.7])
