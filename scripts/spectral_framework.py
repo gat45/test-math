@@ -15,43 +15,20 @@ from typing import Iterable
 
 import numpy as np
 
+from spectral_contract import (spectral_radius as _spectral_radius, henrici as _henrici, participation_rank as _participation_rank, entropy_rank as _entropy_rank, resolvent_peak as _resolvent_peak, transient_gain as _transient_gain)
+
 
 def spectral_radius(w: np.ndarray) -> float:
-    w = np.asarray(w)
-    if w.ndim != 2 or w.shape[0] != w.shape[1]:
-        raise ValueError("W must be a square matrix")
-    vals = np.linalg.eigvals(w)
-    return float(np.max(np.abs(vals))) if vals.size else 0.0
-
+    return _spectral_radius(w)
 
 def henrici_nonnormality(w: np.ndarray) -> float:
-    """Scale-invariant Henrici departure proxy ||W*W-WW*||_F / ||W||_F^2."""
-    w = np.asarray(w)
-    if w.ndim != 2 or w.shape[0] != w.shape[1]:
-        raise ValueError("W must be a square matrix")
-    denom = float(np.linalg.norm(w, "fro") ** 2)
-    if denom == 0.0:
-        return 0.0
-    return float(np.linalg.norm(w.conj().T @ w - w @ w.conj().T, "fro") / denom)
-
+    return _henrici(w)
 
 def participation_rank(w: np.ndarray) -> float:
-    """Effective rank (participation ratio) of squared singular values."""
-    s = np.linalg.svd(np.asarray(w), compute_uv=False)
-    q = s * s
-    denom = float(q @ q)
-    return float((q.sum() ** 2) / denom) if denom > 0 else 0.0
-
+    return _participation_rank(w)
 
 def entropy_rank(w: np.ndarray) -> float:
-    """Alternative effective rank from Shannon entropy of singular values."""
-    s = np.linalg.svd(np.asarray(w), compute_uv=False)
-    total = float(s.sum())
-    if total <= 0:
-        return 0.0
-    p = s[s > 0] / total
-    return float(np.exp(-np.sum(p * np.log(p))))
-
+    return _entropy_rank(w)
 
 def spectral_state(w: np.ndarray) -> dict[str, float]:
     rho = spectral_radius(w)
@@ -120,46 +97,11 @@ def descriptor_rank(x: np.ndarray, relative_tolerance: float = 1e-8) -> dict:
             "standardized_matrix_shape": list(z.shape)}
 
 
-def resolvent_peak(w: np.ndarray, points: int = 128,
-                   radius: float | None = None, margin: float = 0.05) -> float:
-    """max ||(zI-W)^-1||_2 on |z|=(1+margin)*rho(W); grid diagnostic."""
-    w = np.asarray(w)
-    if w.ndim != 2 or w.shape[0] != w.shape[1]:
-        raise ValueError("W must be square")
-    if points < 8:
-        raise ValueError("points must be >= 8")
-    if margin <= 0:
-        raise ValueError("margin must be positive")
-    rho = spectral_radius(w)
-    if radius is None and rho <= 0:
-        # The zero-radius contour passes through z=0 in the spectrum.
-        return float("inf")
-    r = ((1.0 + margin) * rho) if radius is None else float(radius)
-    if r <= 0:
-        raise ValueError("Contour radius must be positive")
-    eye = np.eye(w.shape[0], dtype=complex)
-    peak = 0.0
-    for theta in np.linspace(0, 2*np.pi, points, endpoint=False):
-        z = r * np.exp(1j*theta)
-        smallest = float(np.linalg.svd(z*eye-w, compute_uv=False)[-1])
-        if smallest <= np.finfo(float).eps:
-            return float("inf")
-        peak = max(peak, 1.0/smallest)
-    return peak
-
+def resolvent_peak(w: np.ndarray, points: int = 128, radius: float | None = None, margin: float = 0.05) -> float:
+    return _resolvent_peak(w, points=points, radius=radius, margin=margin)
 
 def transient_gain(w: np.ndarray, horizon: int = 30) -> tuple[float, int]:
-    if horizon < 0:
-        raise ValueError("horizon must be non-negative")
-    p = np.eye(w.shape[0])
-    best, best_k = 1.0, 0
-    for k in range(1, horizon + 1):
-        p = w @ p
-        gain = float(np.linalg.svd(p, compute_uv=False)[0])
-        if gain > best:
-            best, best_k = gain, k
-    return best, best_k
-
+    return _transient_gain(w, horizon=horizon)
 
 def make_test_matrix(kind: str, n: int, seed: int,
                      rho_target: float = 0.9,
