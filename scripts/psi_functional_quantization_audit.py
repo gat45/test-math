@@ -8,7 +8,10 @@ from __future__ import annotations
 import argparse, csv, json
 from pathlib import Path
 import numpy as np
-from scripts.psi_quantization_audit import KINDS, SHAPES, make_matrix, scores, quant_group
+try:
+    from psi_quantization_audit import KINDS, SHAPES, make_matrix, scores, quant_group
+except ModuleNotFoundError:
+    from scripts.psi_quantization_audit import KINDS, SHAPES, make_matrix, scores, quant_group
 
 
 def activation_batches(m, seed, samples=1024, rank=16):

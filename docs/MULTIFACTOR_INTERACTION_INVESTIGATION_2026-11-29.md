@@ -355,6 +355,7 @@ Comparer :
 ## Registre d'audit
 
 - audit_mode: sequential-single-agent
-- Checks completed: littérature arXiv/PMLR/JMLR/AAAI; documentation Hugging Face; GitHub SALib; page ByHand.ai; scripts compilés; huit tests unitaires; smoke runs synthétiques.
-- Checks not completed: reproduction LLM/MoE; CI après commit; comptage de citations; audit exhaustif de toutes les publications.
+- Checks completed: littérature arXiv/PMLR/JMLR/AAAI; documentation Hugging Face; GitHub SALib; page ByHand.ai; scripts compilés; huit tests unitaires; smoke runs synthétiques; CI du commit 1631bda : compilation, tests unitaires et smoke tests multi-facteurs réussis.
+- CI complète : échec identifié dans l'ancien script psi_functional_quantization_audit.py (import du module scripts depuis une exécution directe). Correctif d'import relatif/fallback ajouté dans le commit suivant.
+- Checks not completed: reproduction LLM/MoE; CI complète après correctif; comptage de citations; audit exhaustif de toutes les publications.
 - Decision: ACCEPT comme cadre de recherche et banc de test. Ne pas déclarer une validation scientifique sur modèles réels.
