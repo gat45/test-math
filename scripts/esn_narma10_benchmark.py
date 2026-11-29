@@ -17,7 +17,7 @@ def normalize_radius(w, target):
     rho = spectral_radius(w)
     if not np.isfinite(rho) or rho <= 1e-14:
         raise ValueError("Cannot normalize a zero/non-finite spectral radius")
-    return np.asarray(w, float) * (target / rho)
+    return np.asarray(w) * (target / rho)
 
 
 def make_matrix(family, n, seed, rho):
@@ -54,7 +54,8 @@ def make_matrix(family, n, seed, rho):
 
 def henrici(w):
     den = float(np.linalg.norm(w, "fro") ** 2)
-    return float(np.linalg.norm(w.T @ w - w @ w.T, "fro") / den) if den > 1e-30 else 0.0
+    adj = w.conj().T
+    return float(np.linalg.norm(adj @ w - w @ adj, "fro") / den) if den > 1e-30 else 0.0
 
 
 def participation_rank(w):
@@ -86,8 +87,9 @@ def narma10(length, seed):
 
 
 def run_reservoir(w, u, win):
-    x = np.zeros(w.shape[0])
-    states = np.empty((len(u), w.shape[0]))
+    dtype = np.result_type(w, float)
+    x = np.zeros(w.shape[0], dtype=dtype)
+    states = np.empty((len(u), w.shape[0]), dtype=dtype)
     for t, value in enumerate(u):
         x = np.tanh(w @ x + win[:, 0] * value)
         states[t] = x
@@ -96,10 +98,10 @@ def run_reservoir(w, u, win):
 
 def ridge_readout(states, targets, washout, ridge):
     x = np.column_stack([np.ones(len(states)-washout), states[washout:]])
-    gram = x.T @ x
-    penalty = np.eye(gram.shape[0]) * ridge
+    gram = x.conj().T @ x
+    penalty = np.eye(gram.shape[0], dtype=gram.dtype) * ridge
     penalty[0, 0] = 0.0
-    return np.linalg.solve(gram + penalty, x.T @ targets[washout:])
+    return np.linalg.solve(gram + penalty, x.conj().T @ targets[washout:])
 
 
 def predict_readout(states, weights):
@@ -108,7 +110,7 @@ def predict_readout(states, weights):
 
 def nmse(target, pred):
     den = float(np.var(target))
-    return float(np.mean((pred-target)**2)/den) if den > 1e-15 else float("nan")
+    return float(np.mean(np.abs(pred-target)**2)/den) if den > 1e-15 else float("nan")
 
 
 def benettin_qr(states, w, start=0, qr_interval=1):
