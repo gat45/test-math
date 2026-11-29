@@ -88,3 +88,22 @@ Ginibre matrix. Keep separate experiment definitions for:
   outlier theory and a radial outlier statistic.
 
 The project still does not claim that `Psi` predicts either outlier gap.
+
+
+## Shared numerical contract (P0.2 follow-up)
+
+The repository now has `scripts/spectral_contract.py` as the implementation source for:
+- square/finite matrix validation and spectral radius;
+- Henrici departure with the explicit convention `H(0)=0` and conjugate adjoint;
+- participation and entropy effective ranks;
+- circular resolvent diagnostics on `(1+delta)*rho(W)`, using the spectral 2-norm;
+- separately named `peak` and `mean_log` resolvent reductions;
+- transient gain including `k=0`;
+- real-valued tanh-RNN Benettin top exponent with block-based standard error and an indeterminate band;
+- prevalence and balanced-accuracy reporting.
+
+Compatibility wrappers in `spectral_framework.py`, `rnn_hypothesis_tests.py`, and `criticality_hypotheses.py` delegate to this module. The RNN Benettin wrappers preserve their historical scalar return type. Complex matrices are supported by the spectral measurements, but the tanh-RNN Benettin estimator rejects complex input explicitly rather than silently discarding its imaginary part.
+
+The zero-radius default resolvent contour is singular and returns `+inf`. Unsupported reduction names, invalid matrix shapes, non-finite matrices, invalid horizons, and insufficient post-burn block counts raise explicit errors.
+
+Unit tests: `tests/test_spectral_contract.py`. CI compiles the contract and executes the complete test suite.
