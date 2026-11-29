@@ -136,5 +136,6 @@ L'observable est un vecteur (valeur propre maximale, écart au bord du bulk, rec
 Exécution :
 
     python scripts/psi_quantization_audit.py --out results/psi_quantization_audit
+    python scripts/psi_functional_quantization_audit.py --out results/psi_functional_audit
 
-Le mode --symmetric-codes est conservé comme contrôle : avec l'échelle max-abs actuelle, il est mathématiquement équivalent au mode historique, car le code -qmax-1 est inatteignable. Cette campagne mesure l'erreur relative de reconstruction des poids. Elle ne mesure pas la qualité fonctionnelle d'un LLM. Les résultats initiaux rapportés sont distingués des résultats recalculés après correction des seeds.
+Le mode --symmetric-codes est conservé comme contrôle : avec l'échelle max-abs actuelle, il est mathématiquement équivalent au mode historique, car le code -qmax-1 est inatteignable. La seconde campagne mesure aussi l'erreur relative de sortie sur activations synthétiques. Aucune des deux ne mesure la qualité fonctionnelle d'un LLM. Elle ne mesure pas la qualité fonctionnelle d'un LLM. Les résultats initiaux rapportés sont distingués des résultats recalculés après correction des seeds.
