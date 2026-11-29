@@ -20,7 +20,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile scripts
-        run: python -m py_compile scripts/spectral_contract.py scripts/rnn_hypothesis_tests.py scripts/rnn_model_selection.py scripts/rnn_extended_audit.py scripts/spectral_framework.py scripts/criticality_hypotheses.py scripts/psi_model.py scripts/esn_narma10_benchmark.py scripts/ordered_jacobian_diagnostics.py scripts/rnn_jacobian_trace.py scripts/bbp_wigner_diagnostics.py
+        run: python -m py_compile scripts/spectral_contract.py scripts/rnn_hypothesis_tests.py scripts/rnn_model_selection.py scripts/rnn_extended_audit.py scripts/spectral_framework.py scripts/criticality_hypotheses.py scripts/psi_model.py scripts/esn_narma10_benchmark.py scripts/ordered_jacobian_diagnostics.py scripts/rnn_jacobian_trace.py scripts/bbp_wigner_diagnostics.py scripts/psi_quantization_audit.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Run matrix diagnostics
@@ -50,6 +50,10 @@ jobs:
           python scripts/ordered_jacobian_diagnostics.py --input results/jacobian_trace/jacobians.npz --out results/ordered_jacobian --window-length 2 4 --modes 1 2 4 8 --permutations 8 --seed 7
       - name: Run operational Wigner-spike BBP diagnostic
         run: python scripts/bbp_wigner_diagnostics.py --out results/bbp_wigner --n 48 --theta 0.5 1.0 1.5 --seeds 0 1
+      - name: Run PSI quantization audit smoke test
+        run: |
+          python scripts/psi_quantization_audit.py --out results/psi_quantization_audit
+          python scripts/psi_quantization_audit.py --symmetric-codes --out results/psi_quantization_audit_symmetric
       - name: Upload outputs
         uses: actions/upload-artifact@v4
         with:
