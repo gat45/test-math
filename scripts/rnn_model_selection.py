@@ -50,7 +50,8 @@ def balanced_accuracy(y,p):
 def select_phi_threshold(phi, labels):
     finite=np.isfinite(phi); phi=np.asarray(phi)[finite]; labels=np.asarray(labels)[finite]
     if len(phi)<4 or len(np.unique(labels))<2: return float("nan")
-    u=np.unique(phi); candidates=np.r_[-np.inf,(u[:-1]+u[1:])/2,np.inf]
+    u=np.unique(phi); eps=max(1e-9,float(np.ptp(u))*1e-9)
+    candidates=np.r_[u[0]-eps,(u[:-1]+u[1:])/2,u[-1]+eps]
     scores=[balanced_accuracy(labels,(phi>t).astype(int)) for t in candidates]
     best=max(range(len(scores)),key=lambda i:scores[i])
     return float(candidates[best])
