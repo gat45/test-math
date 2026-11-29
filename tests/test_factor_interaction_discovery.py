@@ -1,10 +1,19 @@
 import unittest
 import numpy as np
-from scripts.factor_interaction_discovery import discover,make_demo,split_indices
+from scripts.factor_interaction_discovery import discover,make_demo,split_indices,permute_within_groups
 from scripts.sobol_interaction_benchmark import response,sobol_indices
 from scripts.quantization_pairwise_design import generate_design,analyse_design
 
 class FactorInteractionTests(unittest.TestCase):
+    def test_permutation_preserves_group_membership(self):
+        values=np.arange(12,dtype=float); groups=np.repeat([0,1,2],4)
+        shuffled=permute_within_groups(values,groups,np.random.default_rng(4))
+        for group in np.unique(groups):
+            ix=np.flatnonzero(groups==group)
+            self.assertEqual(sorted(shuffled[ix].tolist()),values[ix].tolist())
+    def test_invalid_permutation_count_rejected(self):
+        x,y,g=make_demo(seed=2,n=100)
+        with self.assertRaises(ValueError): discover(x,y,[f"x{i}" for i in range(5)],g,permutations=0)
     def test_group_split_has_no_leakage(self):
         groups=np.repeat(np.arange(20),5); tr,te=split_indices(len(groups),groups,seed=5)
         self.assertFalse(set(groups[tr]) & set(groups[te]))
