@@ -15,6 +15,7 @@ from rnn_hypothesis_tests import (
 )
 
 MODEL_FEATURES = {
+    "M0_rho_only": ["rho"],
     "M1": ["H", "alpha_w", "rho", "r_eff"],
     "M2": ["Z", "r_eff"],
     "M3": ["Z", "H", "alpha_w", "rho", "r_eff"],
@@ -42,11 +43,28 @@ def predict_ridge(model,x):
     mu,sd,beta=model
     return np.column_stack([np.ones(len(x)),(x-mu)/sd])@beta
 
-def regression_metrics(y,p):
-    mse=float(np.mean((y-p)**2))
-    denom=float(np.sum((y-y.mean())**2))
-    return {"mse":mse,"mae":float(np.mean(np.abs(y-p))),
-            "r2":1.0-float(np.sum((y-p)**2))/denom if denom>1e-15 else float("nan")}
+def regression_metrics(y,p,sample_weight=None):
+    y=np.asarray(y,dtype=float); p=np.asarray(p,dtype=float)
+    w=np.ones(len(y),dtype=float) if sample_weight is None else np.asarray(sample_weight,dtype=float)
+    w=w/np.sum(w)
+    mse=float(np.sum(w*(y-p)**2))
+    mae=float(np.sum(w*np.abs(y-p)))
+    mean=float(np.sum(w*y))
+    denom=float(np.sum(w*(y-mean)**2))
+    return {"mse":mse,"mae":mae,
+            "r2":1.0-mse/denom if denom>1e-15 else float("nan")}
+
+def binary_pr_auc(y_true, scores):
+    """Average precision (step-wise PR area); returns NaN for single-class data."""
+    y=np.asarray(y_true,dtype=int); s=np.asarray(scores,dtype=float)
+    if y.shape!=s.shape or len(y)==0 or len(np.unique(y))<2:
+        return float("nan")
+    order=np.argsort(-s,kind="mergesort")
+    y=y[order]
+    tp=np.cumsum(y==1); fp=np.cumsum(y==0)
+    precision=tp/np.maximum(tp+fp,1)
+    recall=tp/max(int(np.sum(y==1)),1)
+    return float(np.sum((recall-np.r_[0.0,recall[:-1]])*precision))
 
 def balanced_accuracy(y,p):
     y=np.asarray(y,dtype=int); p=np.asarray(p,dtype=int)
@@ -152,12 +170,14 @@ def run_models(rows,families,ridge_grid=(1e-6,1e-4,1e-2,1.0)):
        selected=min(finite,key=lambda item:item[0])[1] if finite else float(ridge_grid[0])
        model=fit_ridge(x_train,y_train,selected,weights)
        pred=predict_ridge(model,xte[mte])
+       test_valid=np.asarray(test,dtype=object)[mte].tolist()
+       test_weights=_matrix_balanced_weights(test_valid)
        results.append({"held_out_family":held,"model":model_name,
                        "selected_ridge_inner_cv":selected,
                        "inner_cv_mse":min((x[0] for x in finite),default=float("nan")),
                        "train_rows":int(mtr.sum()),"test_rows":int(mte.sum()),
                        "train_matrices":len({r["matrix_id"] for r in tr_valid}),
-                       **regression_metrics(yte[mte],pred)})
+                       **regression_metrics(yte[mte],pred,test_weights)})
        for r,p in zip(np.asarray(test,dtype=object)[mte],pred):
         predictions.append({"held_out_family":held,"model":model_name,
           "matrix_id":r["matrix_id"],"family":r["family"],"n":r["n"],
@@ -167,8 +187,8 @@ def run_models(rows,families,ridge_grid=(1e-6,1e-4,1e-2,1.0)):
 def run_phi(rows,families):
     out=[]
     for held in families:
-      train=[r for r in rows if r["family"]!=held and np.isfinite(r["Phi"])]
-      test=[r for r in rows if r["family"]==held and np.isfinite(r["Phi"])]
+      train=[r for r in rows if r["family"]!=held and np.isfinite(r["Phi"]) and r["chaos_label"]>=0]
+      test=[r for r in rows if r["family"]==held and np.isfinite(r["Phi"]) and r["chaos_label"]>=0]
       if len(train)<4 or len(test)<3: continue
       threshold=select_phi_threshold(np.array([r["Phi"] for r in train]),
                                      np.array([r["chaos_label"] for r in train]))
@@ -181,7 +201,10 @@ def run_phi(rows,families):
       fixed=balanced_accuracy(yt,(np.array([r["Phi"] for r in test])>0.773).astype(int))
       out.append({"held_out_family":held,"phi_threshold_train_only":threshold,
         "train_rows":len(train),"test_rows":len(test),"status":status,
-        "test_balanced_accuracy":score,"locked_threshold_0.773_balanced_accuracy":fixed})
+        "test_balanced_accuracy":score,"locked_threshold_0.773_balanced_accuracy":fixed,
+        "test_pr_auc":binary_pr_auc(yt,np.array([r["Phi"] for r in test])) if len(np.unique(yt))==2 else float("nan"),
+        "test_prevalence":float(np.mean(yt)) if len(yt) else float("nan"),
+        "indeterminate_rows_excluded":"yes"})
     return out
 
 def main():
