@@ -56,12 +56,27 @@ def spearman(x,y):
     a,b=rankdata(x),rankdata(y)
     return None if np.std(a)==0 or np.std(b)==0 else float(np.corrcoef(a,b)[0,1])
 
+def permute_within_groups(values, groups, rng):
+    values=np.asarray(values,float)
+    groups=np.asarray(groups)
+    if values.ndim!=1 or groups.shape!=(len(values),): raise ValueError("values/groups shape mismatch")
+    out=values.copy()
+    for group in np.unique(groups):
+        ix=np.flatnonzero(groups==group)
+        out[ix]=values[rng.permutation(ix)]
+    return out
+
 def discover(x,y,names,groups=None,test_fraction=.25,seed=123,permutations=499,bootstrap=500,max_pairs=None):
     x=np.asarray(x,float); y=np.asarray(y,float)
+    if not 0.0 < test_fraction < 1.0: raise ValueError("test_fraction must be between 0 and 1")
+    if permutations < 1 or bootstrap < 1: raise ValueError("permutations and bootstrap must be >= 1")
+    if max_pairs is not None and max_pairs < 1: raise ValueError("max_pairs must be >= 1")
+    if groups is not None and np.asarray(groups).shape != (len(y),): raise ValueError("groups must have shape (n_rows,)")
     if x.ndim!=2 or len(x)!=len(y) or x.shape[1]!=len(names): raise ValueError("invalid X/y dimensions or names")
     if len(x)<20: raise ValueError("at least 20 rows are required")
     if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)): raise ValueError("inputs must be finite")
     tr,te=split_indices(len(y),groups,test_fraction,seed); xt,xv=x[tr],x[te]; yt,yv=y[tr],y[te]
+    train_groups=None if groups is None else np.asarray(groups)[tr]
     dmtr,means,scales=design_matrix(xt); dmte,_,_=design_matrix(xv,means=means,scales=scales)
     coef,*_=np.linalg.lstsq(dmtr,yt,rcond=None); predtr=dmtr@coef; predmain=dmte@coef
     pairs=list(itertools.combinations(range(x.shape[1]),2))
@@ -76,7 +91,7 @@ def discover(x,y,names,groups=None,test_fraction=.25,seed=123,permutations=499,b
         observed.append(0. if d<1e-14 else float((r@resid)**2/d))
     null=np.zeros((permutations,len(pairs))); maxnull=np.zeros(permutations)
     for b in range(permutations):
-        yp=resid[rng.permutation(len(resid))]
+        yp=rng.permutation(resid) if train_groups is None else permute_within_groups(resid,train_groups,rng)
         for k,r in enumerate(residualized):
             d=float(r@r); null[b,k]=0. if d<1e-14 else float((r@yp)**2/d)
         maxnull[b]=float(np.max(null[b])) if len(pairs) else 0.
@@ -106,7 +121,8 @@ def discover(x,y,names,groups=None,test_fraction=.25,seed=123,permutations=499,b
       "all_pairwise_delta_mse":mse(yv,predmain)-mse(yv,predfull),
       "all_pairwise_delta_mse_bootstrap_95ci":ci,
       "pair_results":sorted(pair_rows,key=lambda r:(r["permutation_p_maxT"],-r["holdout_delta_mse"])),
-      "warning":"screening only; residual permutation is exploratory and does not establish causality; clustered data require a design-aware permutation"}
+      "permutation_scheme":"global residual permutation" if train_groups is None else "residual permutation restricted within training groups",
+      "warning":"screening only; permutation validity requires exchangeability under the null; within-group permutation preserves group blocks but does not establish causality"}
 
 def make_demo(seed=7,n=1200):
     rng=np.random.default_rng(seed); x=rng.uniform(-1,1,(n,5))
