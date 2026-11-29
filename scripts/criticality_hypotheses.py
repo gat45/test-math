@@ -71,7 +71,7 @@ def resolvent_contour(w, margin=0.05, points=64):
         raise ValueError("margin must be positive and points >= 8")
     rho = spectral_radius(w)
     if rho == 0.0:
-        return 0.0, 0.0
+        raise ValueError("Resolvent contour undefined when rho(W)=0")
     radius = (1.0 + margin) * rho
     eye = np.eye(w.shape[0], dtype=complex)
     peak = 0.0
@@ -177,7 +177,10 @@ def run_experiments(out, dimensions, seeds, rho_targets, shears, gains,
                         "g_local_threshold": 1.0/rho if rho > 0 else math.inf,
                         "H": h, "r_eff": r_eff, "Gmax_gW": gmax_gw,
                         "lyapunov": le, "lyapunov_rep": rep,
-                        "chaos_label": int(le > 1e-3) if np.isfinite(le) else -1,
+                        "chaos_label": (1 if le > 3.0*float(np.std(repeats, ddof=1)/math.sqrt(len(repeats))) else
+                                        0 if le < -3.0*float(np.std(repeats, ddof=1)/math.sqrt(len(repeats))) else -1)
+                                       if np.isfinite(le) and len(repeats) > 1 else -1,
+                        "lyapunov_se": float(np.std(repeats, ddof=1)/math.sqrt(len(repeats))) if len(repeats) > 1 else float("nan"),
                         "resolvent_peak_grid": pmean,
                     })
                 finite = [v for v in repeats if np.isfinite(v)]
