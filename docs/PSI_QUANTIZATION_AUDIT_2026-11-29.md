@@ -69,3 +69,34 @@ La quantification INT4 initiale utilise la plage [-qmax-1,qmax], avec une échel
 | Généralisation LLM | NON TESTÉE |
 
 Un script présent ou un smoke test réussi ne constitue pas une validation scientifique.
+
+## 6. Reproduction après correction des seeds — exécution locale de contrôle
+
+Une exécution locale indépendante de la campagne corrigée (84 matrices, seeds entiers fixes, contrôle orthogonal rectangulaire corrigé) a donné :
+
+| Mesure | Résultat recalculé |
+|---|---:|
+| Spearman(PSI_Q,E4) | -0.19296 |
+| Spearman(Z,E4) | -0.20750 |
+| Spearman(r_eff,E4) | +0.26096 |
+| Spearman(PSI_Q,Z) | +0.99648 |
+| Spearman(E4,E8) | +0.98515 |
+| Médiane E8/E4 | 0.05515 |
+| E8/E4 min–max | [0.05472, 0.11046] |
+
+Ces chiffres sont ceux de la version corrigée, et non ceux du premier run soumis. Ils confirment qualitativement la quasi-redondance PSI_Q/Z et l'absence de signal utile de PSI_Q sur E4 dans cet ensemble. Ils ne constituent pas une validation externe ni une validation fonctionnelle LLM.
+
+### Correction sur la plage de codes INT4
+
+Le mode historique utilise une échelle max-abs divisée par qmax. Après cette mise à l'échelle, le code arrondi ne peut pas atteindre -qmax-1 : la borne supplémentaire est donc inactive. Le mode `--symmetric-codes` produit les mêmes valeurs avec cette règle d'échelle. Les deux modes ne constituent pas deux expériences distinctes dans l'implémentation actuelle. Un véritable quantificateur asymétrique doit utiliser une règle d'échelle et/ou un zéro-point cohérent avec sa plage de codes.
+
+### Tests unitaires ajoutés
+
+`tests/test_psi_quantization_audit.py` vérifie :
+- la reproductibilité des seeds ;
+- les contrôles orthogonaux rectangulaires ;
+- l'équivalence actuelle des deux bornes INT4 ;
+- la finitude des erreurs et des scores ;
+- la stabilité de la campagne de 84 matrices.
+
+La CI doit confirmer l'exécution de ces tests. Le résultat CI reste en attente tant que le workflow GitHub Actions n'a pas terminé.
