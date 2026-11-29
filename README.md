@@ -5,6 +5,9 @@ This repository contains an evidence-aware research dossier and reproducible **s
 ## Start here
 
 - [Full research report](docs/RNN_DMFT_BBP_AUDIT.md)
+- [Psi predictive-model integration and falsification protocol](docs/PSI_PREDICTIVE_MODEL_INTEGRATION_2026-11-29.md)
+- [Psi implementation](scripts/psi_model.py)
+- [Psi unit tests](tests/test_psi_model.py)
 - [Hypothesis-test script](scripts/rnn_hypothesis_tests.py)
 - [M1–M4 model-selection script](scripts/rnn_model_selection.py)
 - [M1–M4 protocol](docs/M1_M4_MODEL_SELECTION.md)
@@ -25,15 +28,20 @@ Requirements: Python 3.10+ and NumPy.
 
     python -m pip install -r requirements.txt
     python -m unittest discover -s tests -v
-    python scripts/criticality_hypotheses.py --out results/criticality --n 32 64 128 --seeds 0 1 2 3 --rho-targets 0.7 0.9 1.1 --shears 0.1 0.3 0.6 --gains 0.6 0.8 1.0 1.2 1.4
+    python scripts/rnn_extended_audit.py --out results/extended_audit
+    python scripts/psi_model.py --dataset results/extended_audit/dataset.csv --target resolvent_peak_grid --out results/psi_resolvent
+    python scripts/psi_model.py --dataset results/extended_audit/dataset.csv --target Gmax --out results/psi_transient
 
-The experiment writes matrix/gain/repeat observations, per-matrix summaries, paired normal-versus-triangular comparisons and a JSON hypothesis record. The paired matrices have identical eigenvalues. Gaussian controls are radius-matched, not isospectral.
+The Psi script fits A, gamma and beta on training folds only. It reports both fitted coefficients and the historical locked values A=2.099, gamma=0.650, beta=0.800. Validation is grouped by matrix identity (LOFO/LODO).
 
 ## Interpretation
 
 - Local stability of the origin: exactly g_c = 1/rho(W), from J(0)=gW.
 - Nonlinear Lyapunov transition: measured separately along the nonlinear trajectory. It can be unresolved on the chosen gain grid.
 - Transient amplification: measured as max ||(gW)^k||_2, including k=0.
+- Psi uses Z=alpha_w*rho(W)*H(W) and the participation-ratio effective rank.
+- Current Psi targets are resolvent_peak_grid and Gmax. These are synthetic proxies, not the undefined BBP_obs outlier statistic.
+- Normal matrices have H=0 and Z=0; they are outside the positive-domain log fit and are not given a pseudocount.
 - Resolvent contour values are diagnostics, not exact Kreiss constants.
 - Synthetic outputs do not validate previously reported R²≈0.997, 99.2% accuracy, Φc≈0.773, factor-five separation, or 5–10% transient growth without original data and manifests.
 
