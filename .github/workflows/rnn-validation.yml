@@ -20,7 +20,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile scripts
-        run: python -m py_compile scripts/spectral_contract.py scripts/rnn_hypothesis_tests.py scripts/rnn_model_selection.py scripts/rnn_extended_audit.py scripts/spectral_framework.py scripts/criticality_hypotheses.py scripts/psi_model.py scripts/esn_narma10_benchmark.py scripts/ordered_jacobian_diagnostics.py
+        run: python -m py_compile scripts/spectral_contract.py scripts/rnn_hypothesis_tests.py scripts/rnn_model_selection.py scripts/rnn_extended_audit.py scripts/spectral_framework.py scripts/criticality_hypotheses.py scripts/psi_model.py scripts/esn_narma10_benchmark.py scripts/ordered_jacobian_diagnostics.py scripts/rnn_jacobian_trace.py scripts/bbp_wigner_diagnostics.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Run matrix diagnostics
@@ -44,6 +44,12 @@ jobs:
         run: |
           python scripts/esn_narma10_benchmark.py --out results/esn_narma10 --n 8 --rhos 0.7 0.9 --seeds 0 1 2 --families gaussian orthogonal symmetric triangular jordan sparse lowrank --input-repeats 1 --washout 20 --train-steps 100 --test-steps 100
 
+      - name: Generate tangent Jacobians and ordered multi-mode diagnostics
+        run: |
+          python scripts/rnn_jacobian_trace.py --out results/jacobian_trace --n 8 --gain 1.2 --steps 40 --burn 10 --seed 7
+          python scripts/ordered_jacobian_diagnostics.py --input results/jacobian_trace/jacobians.npz --out results/ordered_jacobian --window-length 2 4 --modes 1 2 4 8 --permutations 8 --seed 7
+      - name: Run operational Wigner-spike BBP diagnostic
+        run: python scripts/bbp_wigner_diagnostics.py --out results/bbp_wigner --n 48 --theta 0.5 1.0 1.5 --seeds 0 1
       - name: Upload outputs
         uses: actions/upload-artifact@v4
         with:
