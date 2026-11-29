@@ -15,7 +15,7 @@ The common diagnostic is:
 
 `max_theta ||(z I - W)^-1||_2`, with `|z| = (1 + delta) rho(W)`, `delta=0.05`.
 
-This is a finite circular-grid maximum, not an exact pseudospectral boundary or a contour integral. A zero spectral radius has no contour under this convention and now raises `ValueError` in the inspected implementations. The optional explicit-radius override in `spectral_framework.resolvent_peak` remains available for a separately declared contour.
+This is a finite circular-grid maximum, not an exact pseudospectral boundary or a contour integral. If `rho(W)=0`, the radius is zero and the contour passes through the spectrum at z=0. The resolvent is singular; all three inspected implementations now return `+inf` consistently. The optional explicit-radius override in `spectral_framework.resolvent_peak` remains available for a separately declared contour.
 
 ### Matrix identity and repeated alpha rows
 - `matrix_id` identifies W and excludes `alpha_w`, gain and repeated observations.
