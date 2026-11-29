@@ -126,7 +126,7 @@ Sources :
 | BBP | Non implémenté comme campagne dédiée | Définir modèles Wigner et Ginibre séparément |
 | Bassins / attracteurs | Non implémenté | Points fixes, cycles, attracteurs et bassins |
 | Distance à la normalité / conditionnement des vecteurs propres | Partiel / absent | Mesures robustes aux matrices défectives et presque défectives |
-| Nested CV | Non implémentée | Boucle interne groupée par matrice |
+| Nested CV ridge LOFO | Implémentée dans rnn_model_selection.py | Validation externe indépendante encore nécessaire |
 | Zone marginale | À intégrer | Label à trois états et analyse de sensibilité à epsilon |
 
 ## 6. Plan d'action par priorité
@@ -190,3 +190,26 @@ Ces conclusions sont rapportées à partir des résultats communiqués dans le p
 - [Trefethen & Embree, 2005] L. N. Trefethen, M. Embree. "Spectra and Pseudospectra: The Behavior of Nonnormal Matrices and Operators." Princeton University Press. https://press.princeton.edu/books/hardcover/9780691119465/spectra-and-pseudospectra
 - [Yildiz et al., 2012] I. B. Yildiz, H. Jaeger, S. J. Kiebel. "Re-visiting the echo state property." Neural Networks 35, 1–9. https://doi.org/10.1016/j.neunet.2012.07.005
 - [Viehweg et al., 2023] J. Viehweg, K. Worthmann, P. Mäder. "Parameterizing echo state networks for multi-step time series prediction." Neurocomputing 522, 214–228. https://doi.org/10.1016/j.neucom.2022.10.087
+
+
+## 9. Corrections d'implémentation et nouvelles campagnes
+
+### 9.1 Résolvante : contrat corrigé
+
+resolvent_peak() retourne maintenant la norme 2 maximale sur la grille circulaire, et non son logarithme. resolvent_log_peak() expose explicitement le logarithme. resolvent_mean_log() conserve la moyenne des logarithmes. Les valeurs des anciennes campagnes doivent être recalculées si elles utilisaient le retour historique mal nommé.
+
+Pour W=diag(0.8,0.2), avec 64 points et marge 0.05, le test analytique attend R_peak=25 et log(R_peak)=log(25).
+
+### 9.2 Jacobiennes et couplage multi-modes
+
+rnn_jacobian_trace.py génère les Jacobiennes exactes de la carte tanh et écrit un manifeste avec paramètres et hash de W. ordered_jacobian_diagnostics.py calcule les produits ordonnés h_L et, pour les paires adjacentes, C_t=V_(t+1)^* U_t. Il compare le gain exact de J_(t+1)J_t aux approximations tronquées à k modes.
+
+Le score à un mode n'est pas assimilé à la réinjection complète. Les tests vérifient la factorisation exacte lorsque k=N.
+
+### 9.3 Observable BBP opérationnel — modèle Wigner seulement
+
+bbp_wigner_diagnostics.py définit l'observable comme un vecteur : lambda_max(Y), lambda_max(Y)-2 (écart au bord asymptotique du bulk), et |u* v_max|^2 (recouvrement avec le vecteur spike). Le modèle est Y=G+theta*u*u.T, G GOE avec variance hors diagonale 1/N. Pour theta>1, les valeurs théoriques de référence sont theta+1/theta et 1-1/theta^2. Pour theta<=1, il n'y a pas d'outlier séparé asymptotique. Ces formules ne s'appliquent pas au modèle Ginibre non hermitien ; celui-ci reste une campagne séparée non définie.
+
+### 9.4 Limites
+
+Les nouvelles campagnes CI sont des smoke tests. Elles vérifient le calcul, les formes, la reproductibilité et les artefacts. Elles ne démontrent ni une loi universelle, ni la validité de Psi/Phi, ni une nouveauté scientifique.
