@@ -47,7 +47,7 @@ Dépôt de recherche avec métrologie spectrale, scripts d'analyse et banc synth
 | ESN | Les descripteurs améliorent-ils mémoire, prédiction et robustesse à coût égal ? |
 | Reproductibilité | Seeds, manifestes, versions, artefacts et résultats négatifs |
 
-Le registre complet détaille les 84 questions, les expériences, critères de réfutation et livrables.
+Le registre complet détaille les 89 questions, les expériences, critères de réfutation et livrables.
 
 ## Démarrage
 
@@ -101,6 +101,9 @@ Un R² élevé sur train ou un workflow CI réussi ne valide pas une loi scienti
 - [Protocole et hypothèses Q85–Q89](docs/ESN_NARMA10_FULL_LYAPUNOV_PROTOCOL.md)
 - [Benchmark ESN/NARMA-10 + Benettin-QR](scripts/esn_narma10_benchmark.py)
 - [Tests Benettin-QR et NARMA-10](tests/test_esn_narma10_benchmark.py)
+- [Génération des Jacobiennes tangentes](scripts/rnn_jacobian_trace.py)
+- [Produits ordonnés et couplage singulier multi-modes](scripts/ordered_jacobian_diagnostics.py)
+- [Diagnostic BBP Wigner-spike](scripts/bbp_wigner_diagnostics.py)
 
 Exécution standard :
 
@@ -110,3 +113,17 @@ Le script conserve les N exposants conditionnels et compare les prédicteurs rho
 
 
 - [Rapport critique et plan de remédiation (2026-11-29)](docs/CRITICAL_REVIEW_AND_REMEDIATION_PLAN_2026-11-29.md)
+
+
+## Jacobiennes ordonnées et BBP Wigner
+
+Générer une trajectoire de Jacobiennes puis analyser les produits temporels et les couplages multi-modes :
+
+    python scripts/rnn_jacobian_trace.py --out results/jacobian_trace --n 32 --gain 1.5
+    python scripts/ordered_jacobian_diagnostics.py --input results/jacobian_trace/jacobians.npz --out results/ordered_jacobian --window-length 2 4 8 16 --modes 1 2 4 8
+
+Le diagnostic BBP est défini uniquement pour un spike additif GOE/Wigner :
+
+    python scripts/bbp_wigner_diagnostics.py --out results/bbp_wigner --n 256
+
+L'observable est un vecteur (valeur propre maximale, écart au bord du bulk, recouvrement du vecteur propre). Ne pas transposer les formules Wigner à Ginibre.
