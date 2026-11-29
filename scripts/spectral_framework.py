@@ -26,7 +26,7 @@ def spectral_radius(w: np.ndarray) -> float:
 
 def henrici_nonnormality(w: np.ndarray) -> float:
     """Scale-invariant Henrici departure proxy ||W*W-WW*||_F / ||W||_F^2."""
-    w = np.asarray(w, dtype=float)
+    w = np.asarray(w)
     if w.ndim != 2 or w.shape[0] != w.shape[1]:
         raise ValueError("W must be a square matrix")
     denom = float(np.linalg.norm(w, "fro") ** 2)
@@ -45,7 +45,7 @@ def participation_rank(w: np.ndarray) -> float:
 
 def entropy_rank(w: np.ndarray) -> float:
     """Alternative effective rank from Shannon entropy of singular values."""
-    s = np.linalg.svd(np.asarray(w, dtype=float), compute_uv=False)
+    s = np.linalg.svd(np.asarray(w), compute_uv=False)
     total = float(s.sum())
     if total <= 0:
         return 0.0
