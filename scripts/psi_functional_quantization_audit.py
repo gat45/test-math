@@ -30,13 +30,13 @@ def relative_output_error(x, w, qw):
 def run(samples=1024):
     rows = []
     for si, (m,n) in enumerate(SHAPES):
-        for kind, kid in KINDS.items():
+        for kind_index, (kind, kid) in enumerate(KINDS.items()):
             for rep in range(3):
                 seed = 10000*si + 100*kid + rep
                 w = make_matrix(kind,m,n,seed)
                 qw = quant_group(w,4)
                 sc = scores(w)
-                acts = activation_batches(m,900000+si*21+100*KINDS[kind]+rep,samples=samples)
+                acts = activation_batches(m,900000+si*21+kind_index*3+rep,samples=samples)
                 row = {"shape":f"{m}x{n}","kind":kind,"seed":seed,
                        "psi_q":sc["psi_q"],"z":sc["z"],"r_eff":sc["r_eff"],
                        "E4":float(np.linalg.norm(w-qw)/max(np.linalg.norm(w),1e-300))}
