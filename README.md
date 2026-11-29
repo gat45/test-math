@@ -24,7 +24,9 @@ python scripts/rnn_model_selection.py --out results/model_selection --n 24 40 --
 python scripts/rnn_extended_audit.py --out results/extended_audit --n 24 40 --seeds 0 1 2 3 4 5
 ```
 
-The extended audit writes dataset, fold metrics, out-of-fold predictions, train-only Phi thresholds, matrix-cluster bootstrap intervals, and a summary JSON. It compares M0 against M1–M4 with leave-one-generator-family-out (LOFO) and leave-one-dimension-out (LODO) validation. All reported outputs are synthetic diagnostics.\n\nThe first script writes `metrics.csv` and `summary.json`. The second writes `dataset.csv`, `model_comparison.csv`, `predictions.csv`, `phi_thresholds.csv`, and `summary.json`.
+The extended audit writes dataset, fold metrics, out-of-fold predictions, train-only Phi thresholds, matrix-cluster bootstrap intervals, and a summary JSON. It compares M0 against M1–M4 with leave-one-generator-family-out (LOFO) and leave-one-dimension-out (LODO) validation. All reported outputs are synthetic diagnostics.
+
+The first script writes `metrics.csv` and `summary.json`. The second writes `dataset.csv`, `model_comparison.csv`, `predictions.csv`, `phi_thresholds.csv`, and `summary.json`.
 
 The script uses generated matrices only. It does **not** reproduce or validate previously reported values such as R²≈0.997, 99.2% classification accuracy, Φc≈0.773, A=2.099, γ=0.650, or β=0.800. Those require the original data, code, split manifest, and exact observable definitions.
 
