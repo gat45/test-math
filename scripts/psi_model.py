@@ -22,17 +22,21 @@ def psi(z, r_eff, A, gamma, beta):
     return A * np.power(z, gamma) * np.exp(-beta / r)
 
 
+def _fit_linear_log(x, y):
+    coef, *_ = np.linalg.lstsq(x, np.log(y), rcond=None)
+    return coef
+
+
 def fit_psi(rows, target):
-    z = np.asarray([float(r["Z"]) for r in rows])
-    rank = np.asarray([float(r["r_eff"]) for r in rows])
-    y = np.asarray([float(r[target]) for r in rows])
-    mask = np.isfinite(z)&np.isfinite(rank)&np.isfinite(y)&(z>0)&(rank>0)&(y>0)
-    z, rank, y = z[mask], rank[mask], y[mask]
+    z=np.asarray([float(r["Z"]) for r in rows])
+    rank=np.asarray([float(r["r_eff"]) for r in rows])
+    y=np.asarray([float(r[target]) for r in rows])
+    mask=np.isfinite(z)&np.isfinite(rank)&np.isfinite(y)&(z>0)&(rank>0)&(y>0)
+    z,rank,y=z[mask],rank[mask],y[mask]
     if len(y)<4 or len(np.unique(z))<2:
         raise ValueError("Need >=4 positive rows and >=2 distinct Z values")
-    x = np.column_stack([np.ones(len(y)),np.log(z),-1.0/rank])
-    ly = np.log(y)
-    candidates=[]
+    x=np.column_stack([np.ones(len(y)),np.log(z),-1.0/rank])
+    ly=np.log(y); candidates=[]
     # Enumerate active constraints for gamma and beta (both non-negative).
     for free in ((),(1,),(2,),(1,2)):
         cols=[0,*free]
@@ -41,14 +45,35 @@ def fit_psi(rows, target):
         if full[1]>=-1e-10 and full[2]>=-1e-10:
             residual=ly-x@full
             candidates.append((float(residual@residual),full))
-    if not candidates:
-        raise ValueError("Constrained fit failed")
+    if not candidates: raise ValueError("Constrained fit failed")
     sse,best=min(candidates,key=lambda item:item[0])
     return {"A":float(np.exp(best[0])),"gamma":float(max(0,best[1])),
             "beta":float(max(0,best[2])),"train_log_sse":sse,"n_train":int(len(y))}
 
 
-def predict(rows, params):
+def fit_baseline(rows,target,kind):
+    y=np.asarray([float(r[target]) for r in rows])
+    if kind=="rho_rank":
+        x=np.column_stack([np.ones(len(rows)),
+            [np.log(float(r["rho"])) for r in rows],
+            [-1.0/float(r["r_eff"]) for r in rows]])
+    elif kind=="z_only":
+        x=np.column_stack([np.ones(len(rows)),[np.log(float(r["Z"])) for r in rows]])
+    else: raise ValueError(kind)
+    return _fit_linear_log(x,y)
+
+
+def predict_baseline(rows,coef,kind):
+    if kind=="rho_rank":
+        x=np.column_stack([np.ones(len(rows)),
+            [np.log(float(r["rho"])) for r in rows],
+            [-1.0/float(r["r_eff"]) for r in rows]])
+    else:
+        x=np.column_stack([np.ones(len(rows)),[np.log(float(r["Z"])) for r in rows]])
+    return np.exp(x@coef)
+
+
+def predict(rows,params):
     return np.asarray([psi(float(r["Z"]),float(r["r_eff"]),params["A"],
                            params["gamma"],params["beta"]) for r in rows])
 
@@ -90,15 +115,18 @@ def folds(rows,axis):
 def evaluate(rows,target,axis):
     out=[]
     for label,train,test in folds(rows,axis):
-        tr=[r for r in train if r["Z"]>0 and r["r_eff"]>0 and r[target]>0]
-        te=[r for r in test if r["Z"]>0 and r["r_eff"]>0 and r[target]>0]
+        tr=[r for r in train if r["Z"]>0 and r["r_eff"]>0 and r["rho"]>0 and r[target]>0]
+        te=[r for r in test if r["Z"]>0 and r["r_eff"]>0 and r["rho"]>0 and r[target]>0]
         if len(tr)<4 or not te:
             out.append({"fold":label,"status":"INSUFFICIENT_POSITIVE_ROWS",
                         "train_rows":len(train),"test_rows":len(test),
                         "train_fit_rows":len(tr),"test_fit_rows":len(te)})
             continue
-        try: fitted=fit_psi(tr,target)
-        except ValueError as exc:
+        try:
+            fitted=fit_psi(tr,target)
+            base_rr=fit_baseline(tr,target,"rho_rank")
+            base_z=fit_baseline(tr,target,"z_only")
+        except (ValueError,np.linalg.LinAlgError) as exc:
             out.append({"fold":label,"status":"FIT_FAILED","reason":str(exc)}); continue
         y=np.asarray([r[target] for r in te])
         out.append({"fold":label,"status":"OK","train_rows":len(train),"test_rows":len(test),
@@ -106,9 +134,11 @@ def evaluate(rows,target,axis):
           "unique_train_matrices":len({r["matrix_id"] for r in tr}),
           "unique_test_matrices":len({r["matrix_id"] for r in te}),
           "fitted_parameters":{k:fitted[k] for k in ("A","gamma","beta")},
-          "fitted_metrics":metrics(y,predict(te,fitted)),
+          "fitted_psi_metrics":metrics(y,predict(te,fitted)),
           "historical_parameters":HISTORICAL,
-          "historical_metrics":metrics(y,predict(te,HISTORICAL))})
+          "historical_psi_metrics":metrics(y,predict(te,HISTORICAL)),
+          "baseline_rho_rank_metrics":metrics(y,predict_baseline(te,base_rr,"rho_rank")),
+          "baseline_z_only_metrics":metrics(y,predict_baseline(te,base_z,"z_only"))})
     return out
 
 
@@ -129,6 +159,7 @@ def main():
       "r_eff":"participation ratio (sum(sigma_i^2))^2/sum(sigma_i^4)",
       "historical_parameters":HISTORICAL,
       "fit_objective":"training-fold ordinary least squares in log target",
+      "baselines":{"B0":"log(y)=c+b1*log(rho)-b2/r_eff","B1":"log(y)=c+b*log(Z)"},
       "split_unit":"matrix_id; all alpha/gain/repeat rows from a matrix stay in one fold",
       "zero_domain":"Z=0 rows excluded from log fitting; no pseudocount",
       "source_rows":len(source),"matrix_alpha_rows":len(rows),
