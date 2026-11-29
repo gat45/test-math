@@ -130,7 +130,10 @@ def resolvent_peak(w: np.ndarray, points: int = 128,
         raise ValueError("points must be >= 8")
     if margin <= 0:
         raise ValueError("margin must be positive")
-    r = ((1.0 + margin) * spectral_radius(w)) if radius is None else float(radius)
+    rho = spectral_radius(w)
+    if radius is None and rho <= 0:
+        raise ValueError("Resolvent contour undefined when rho(W)=0")
+    r = ((1.0 + margin) * rho) if radius is None else float(radius)
     if r <= 0:
         raise ValueError("Contour radius must be positive")
     eye = np.eye(w.shape[0], dtype=complex)
