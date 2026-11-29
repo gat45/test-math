@@ -6,8 +6,12 @@ from pathlib import Path
 import numpy as np
 
 def generate_design(units,baseline_bits=4,altered_bits=2,seeds=(0,1,2),seed=123):
+    units=list(units); seeds=tuple(seeds)
     if len(units)<2: raise ValueError("at least two units are required")
+    if any(not str(u).strip() for u in units): raise ValueError("unit identifiers must be non-empty")
     if len(set(units))!=len(units): raise ValueError("unit identifiers must be unique")
+    if not seeds or len(set(seeds))!=len(seeds): raise ValueError("seeds must be non-empty and unique")
+    if baseline_bits<1 or altered_bits<1 or baseline_bits==altered_bits: raise ValueError("bit widths must be positive and different")
     rng=np.random.default_rng(seed); rows=[]
     for a,b in itertools.combinations(units,2):
         for rep,s in enumerate(seeds):
@@ -21,6 +25,7 @@ def generate_design(units,baseline_bits=4,altered_bits=2,seeds=(0,1,2),seed=123)
     return rows
 
 def analyse_design(rows,metric="metric",bootstrap=2000,seed=123):
+    if bootstrap<1: raise ValueError("bootstrap must be >= 1")
     required={"pair_id","factor_a","factor_b","a_level","b_level","replicate",metric}
     if not rows: raise ValueError("empty design")
     missing=required-set(rows[0])
@@ -31,6 +36,7 @@ def analyse_design(rows,metric="metric",bootstrap=2000,seed=123):
         except (ValueError,TypeError): raise ValueError(f"metric {metric!r} must be numeric")
         if not np.isfinite(y): raise ValueError("metric must be finite")
         key=(row["pair_id"],str(row["replicate"])); cell=(int(row["a_level"]),int(row["b_level"]))
+        if cell not in {(0,0),(1,0),(0,1),(1,1)}: raise ValueError("factor levels must be 0 or 1")
         buckets.setdefault(key,{})
         if cell in buckets[key]: raise ValueError(f"duplicate cell {cell} for {key}")
         buckets[key][cell]=y
@@ -40,10 +46,11 @@ def analyse_design(rows,metric="metric",bootstrap=2000,seed=123):
         by_pair.setdefault(pair,[]).append(cells[(1,1)]-cells[(1,0)]-cells[(0,1)]+cells[(0,0)])
     rng=np.random.default_rng(seed); results=[]
     for pair,values in by_pair.items():
-        v=np.asarray(values,float); boots=[float(np.mean(v[rng.integers(0,len(v),len(v))])) for _ in range(bootstrap)] if len(v)>1 else [float(v[0])]
-        lo,med,hi=np.quantile(boots,[.025,.5,.975])
+        v=np.asarray(values,float)
+        boots=[float(np.mean(v[rng.integers(0,len(v),len(v))])) for _ in range(bootstrap)] if len(v)>1 else []
+        lo,med,hi=np.quantile(boots,[.025,.5,.975]) if boots else (None,float(v[0]),None)
         results.append({"pair_id":pair,"replicates":len(v),"interaction_mean":float(np.mean(v)),
-          "interaction_median":float(np.median(v)),"bootstrap_ci95":[float(lo),float(hi)],"replicate_values":v.tolist()})
+          "interaction_median":float(np.median(v)),"bootstrap_ci95":None if lo is None else [float(lo),float(hi)],"replicate_values":v.tolist()})
     return {"metric":metric,"pair_count":len(results),"results":results,
       "definition":"Y(1,1)-Y(1,0)-Y(0,1)+Y(0,0)",
       "warning":"interpretation depends on metric direction and all non-pair settings being held fixed"}
