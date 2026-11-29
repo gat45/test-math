@@ -193,6 +193,41 @@ def evaluate_lofo(rows):
     return result
 
 
+def fit_predict_target(train, test, model, target):
+    tr=[r for r in train if np.isfinite(float(r[target])) and np.all(np.isfinite(feature(r,model)))]
+    te=[r for r in test if np.isfinite(float(r[target])) and np.all(np.isfinite(feature(r,model)))]
+    if len(tr)<5 or not te:
+        return {"status":"INSUFFICIENT_ROWS","n_train":len(tr),"n_test":len(te)}
+    x=np.vstack([feature(r,model) for r in tr]); xt=np.vstack([feature(r,model) for r in te])
+    y=np.asarray([float(r[target]) for r in tr]); yt=np.asarray([float(r[target]) for r in te])
+    mean=x.mean(axis=0); scale=x.std(axis=0); scale[scale<1e-12]=1.0
+    x=(x-mean)/scale; xt=(xt-mean)/scale
+    design=np.column_stack([np.ones(len(x)),x]); test_design=np.column_stack([np.ones(len(xt)),xt])
+    penalty=np.eye(design.shape[1])*1e-3; penalty[0,0]=0.0
+    coef=np.linalg.solve(design.T@design+penalty,design.T@y)
+    pred=test_design@coef; err=pred-yt
+    den=float(np.sum((yt-yt.mean())**2))
+    return {"status":"OK","n_train":len(y),"n_test":len(yt),
+            "mae":float(np.mean(np.abs(err))),
+            "rmse":float(np.sqrt(np.mean(err**2))),
+            "r2":float(1.0-np.sum(err**2)/den) if den>1e-15 else None}
+
+
+def evaluate_spectrum_lofo(rows):
+    targets=("fraction_positive","sum_positive","positive_width",
+             "positive_participation","kaplan_yorke_dimension","lambda_max")
+    result={}
+    for target in targets:
+        result[target]={}
+        for model in ("rho","descriptors","psi","phi","combined"):
+            result[target][model]=[]
+            for family in sorted({r["family"] for r in rows}):
+                result[target][model].append({"held_out_family":family,**fit_predict_target(
+                    [r for r in rows if r["family"]!=family],
+                    [r for r in rows if r["family"]==family],model,target)})
+    return result
+
+
 def run(args):
     out=Path(args.out); out.mkdir(parents=True,exist_ok=True)
     rows=[]; spectra=[]
@@ -217,7 +252,7 @@ def run(args):
                 oid=f"{matrix_id}|input_repeat={repeat}"
                 spectra.append({"spectrum_id":oid,"matrix_id":matrix_id,"family":family,
                     "n":args.n,"seed":seed,"input_repeat":repeat,**summary,
-                    "exponents":json.dumps([float(v) for v in exponents])})
+                    "exponents":json.dumps([float(v) if np.isfinite(v) else None for v in exponents])})
                 rows.append({"obs_id":oid,"matrix_id":matrix_id,"family":family,
                     "n":args.n,"seed":seed,"input_repeat":repeat,"nmse":error,**desc,**summary})
     for name,data in (("esn_narma10_observations.csv",rows),("esn_lyapunov_spectra.csv",spectra)):
@@ -237,6 +272,7 @@ def run(args):
       "readout":{"ridge":args.ridge,"bias_unregularized":True},
       "lyapunov":{"qr_interval":1,"zero_tolerance":args.zero_tol,"all_N_exponents_retained":True},
       "lofo_predictive_comparison":evaluate_lofo(rows),
+      "lofo_spectrum_prediction":evaluate_spectrum_lofo(rows),
       "models":["rho","descriptors","psi","phi","combined"],
       "locked_coefficients":{"Psi":HISTORICAL_PSI,"Phi_lambda":HISTORICAL_PHI_LAMBDA},
       "limitations":["LOFO regression is exploratory, not nested CV.",

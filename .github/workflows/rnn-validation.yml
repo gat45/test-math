@@ -37,6 +37,10 @@ jobs:
         run: |
           python scripts/psi_model.py --dataset results/extended_audit/dataset.csv --target resolvent_peak_grid --out results/psi_resolvent
           python scripts/psi_model.py --dataset results/extended_audit/dataset.csv --target Gmax --out results/psi_transient
+      - name: Run ESN NARMA-10 and full conditional Lyapunov spectrum smoke test
+        run: |
+          python scripts/esn_narma10_benchmark.py --out results/esn_narma10 --n 8 --seeds 0 1 2 --families gaussian orthogonal symmetric triangular jordan sparse lowrank --input-repeats 1 --washout 20 --train-steps 100 --test-steps 100
+
       - name: Upload outputs
         uses: actions/upload-artifact@v4
         with:

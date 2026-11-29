@@ -111,3 +111,10 @@ Smoke test CI : petite dimension, courtes séquences et peu de matrices. Il vali
 - Lukoševičius, A Practical Guide to Applying Echo State Networks: https://doi.org/10.1007/978-3-642-35289-8_36
 - Benettin et al., Lyapunov Characteristic Exponents for Smooth Dynamical Systems: https://doi.org/10.1007/BF02128236
 - Yildiz, Jaeger & Kiebel, Re-visiting the echo state property: https://doi.org/10.1016/j.neunet.2012.07.005
+
+
+## Prédiction du spectre par les descripteurs
+
+Le résumé JSON contient aussi une comparaison LOFO des cibles spectrales : fraction positive, somme positive, largeur positive, participation positive, dimension de Kaplan–Yorke et lambda_max. Pour chaque cible, les mêmes cinq modèles sont comparés (rho seul, descripteurs, Ψ, Φ, combiné). Les erreurs MAE/RMSE et R² sont calculées sur la famille laissée de côté. Les folds insuffisants restent explicitement marqués.
+
+La largeur positive est définie comme max(lambda_i > tol) - min(lambda_i > tol), et vaut zéro si aucun exposant ne dépasse la tolérance. Ce choix doit être accompagné de la fraction positive et de la somme positive ; il ne décrit pas à lui seul toute la forme du spectre.
