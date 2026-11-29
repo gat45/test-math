@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'scripts/**'
+      - 'tests/**'
       - 'requirements.txt'
       - '.github/workflows/rnn-validation.yml'
   workflow_dispatch:
