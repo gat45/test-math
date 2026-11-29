@@ -9,7 +9,7 @@ def response(x,kind="pair_triple"):
     x=np.asarray(x,float)
     if x.ndim!=2 or not np.all(np.isfinite(x)): raise ValueError("x must be a finite 2D array")
     if kind=="pair_triple":
-            if x.shape[1]<4: raise ValueError("pair_triple requires at least four factors")
+        if x.shape[1]<4: raise ValueError("pair_triple requires at least four factors")
         z=2*x[:,0]-1; a=2*x[:,1]-1; b=2*x[:,2]-1; c=2*x[:,3]-1
         return .8*z+.4*a-.3*b+2.2*z*a+1.5*a*b*c+.1*c
     if kind=="additive": return (x-.5)@np.arange(1,x.shape[1]+1,dtype=float)
