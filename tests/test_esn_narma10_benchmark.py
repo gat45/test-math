@@ -2,7 +2,8 @@ import unittest
 import numpy as np
 from scripts.esn_narma10_benchmark import (
     benettin_qr, make_matrix, narma10, spectrum_summary,
-    spectral_descriptors, run_reservoir, nmse, evaluate_spectrum_lofo
+    spectral_descriptors, run_reservoir, nmse, evaluate_spectrum_lofo,
+    normalize_radius, henrici
 )
 
 class ESNNarma10Tests(unittest.TestCase):
@@ -63,5 +64,14 @@ class ESNNarma10Tests(unittest.TestCase):
         states=run_reservoir(0.5*np.eye(3),np.array([0.1,0.2,0.3]),np.ones((3,1)))
         self.assertEqual(states.shape,(3,3))
         self.assertEqual(nmse(np.array([1.,2.]),np.array([1.,2.])),0.0)
+
+    def test_complex_matrix_is_not_cast_to_real(self):
+        w=np.array([[0.5+0.2j,0.1j],[0.0,0.2-0.1j]])
+        normalized=normalize_radius(w,0.9)
+        self.assertTrue(np.iscomplexobj(normalized))
+        self.assertGreater(henrici(normalized),0.0)
+        states=run_reservoir(normalized,np.array([0.1,0.2]),np.ones((2,1)))
+        self.assertTrue(np.iscomplexobj(states))
+        self.assertTrue(np.all(np.isfinite(states)))
 
 if __name__=="__main__": unittest.main()
