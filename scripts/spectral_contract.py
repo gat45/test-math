@@ -59,8 +59,8 @@ def entropy_rank(w):
 def resolvent(w, delta=0.05, points=64, reduce="peak", radius=None):
     """Circular-grid resolvent diagnostic using sigma_min(zI-W).
 
-    reduce='peak' returns max ||R(z)||_2.
-    reduce='mean_log' returns mean log ||R(z)||_2.
+    reduce='peak' returns max ||R(z)||_2 (not its logarithm).
+    reduce='mean_log' returns mean log ||R(z)||_2. Use resolvent_log_peak() for the log peak.
     The zero-radius default contour is singular and returns +inf.
     """
     a = as_square_matrix(w)
@@ -87,7 +87,13 @@ def resolvent(w, delta=0.05, points=64, reduce="peak", radius=None):
         if sigma_min <= np.finfo(float).tiny:
             return float("inf")
         logs.append(-math.log(sigma_min))
-    return float(max(logs) if reduce == "peak" else np.mean(logs))
+    if reduce == "mean_log":
+        return float(np.mean(logs))
+    log_peak = float(max(logs))
+    try:
+        return float(math.exp(log_peak))
+    except OverflowError:
+        return float("inf")
 
 
 def resolvent_peak(w, points=64, radius=None, margin=0.05):
@@ -96,6 +102,12 @@ def resolvent_peak(w, points=64, radius=None, margin=0.05):
 
 def resolvent_mean_log(w, points=64, radius=None, margin=0.05):
     return resolvent(w, delta=margin, points=points, reduce="mean_log", radius=radius)
+
+
+def resolvent_log_peak(w, points=64, radius=None, margin=0.05):
+    """Return log(max ||(zI-W)^-1||_2) on the configured circular grid."""
+    value = resolvent(w, delta=margin, points=points, reduce="peak", radius=radius)
+    return float(math.log(value)) if np.isfinite(value) and value > 0 else float("inf")
 
 
 def transient_gain(a, horizon=30):
