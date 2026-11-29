@@ -137,7 +137,11 @@ def measure(kind: str, n: int, seed: int, strength: float,
             "Gmax_30":gmax,"Gmax_argmax_k":gmax_k,
             "resolvent_peak_1p05rho_grid":rsv,
             "lyapunov_max_estimate":le,
-            "chaos_label_lambda_positive":int(le>1e-3) if np.isfinite(le) else -1
+            "chaos_label_lambda_positive":int(le>1e-3) if np.isfinite(le) and abs(le)>1e-3 else
+                (0 if np.isfinite(le) and le < -1e-3 else -1),
+            "chaos_status":("CHAOS" if le>1e-3 else "STABLE" if le < -1e-3 else "INDETERMINATE")
+                if np.isfinite(le) else "INDETERMINATE",
+            "lyapunov_zero_band":1e-3
         })
     return rows
 
