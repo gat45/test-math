@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from rnn_extended_audit import lyapunov_benettin, grouped_bootstrap
+from rnn_hypothesis_tests import transient_gain
 
 
 class ExtendedAuditTests(unittest.TestCase):
@@ -16,6 +17,13 @@ class ExtendedAuditTests(unittest.TestCase):
         w = np.diag([0.5, 0.2])
         estimate = lyapunov_benettin(w, 1.0, seed=7, steps=1200, burn=300)
         self.assertAlmostEqual(estimate, np.log(0.5), places=8)
+
+    def test_transient_gain_includes_identity(self):
+        # For a contraction, max_{0<=k<=K} ||W^k||_2 is exactly 1.
+        w = np.diag([0.5, 0.2])
+        gain, k = transient_gain(w, horizon=5)
+        self.assertAlmostEqual(gain, 1.0, places=12)
+        self.assertEqual(k, 0)
 
     def test_zero_matrix_has_negative_infinite_exponent(self):
         estimate = lyapunov_benettin(np.zeros((3, 3)), 1.0, seed=1, steps=20, burn=5)
