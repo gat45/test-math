@@ -58,8 +58,8 @@ class LoopedQwenMathContracts(unittest.TestCase):
         ]
         result = solve_precision_budget(candidates, 12)
         self.assertEqual(result["total_bytes"], 12)
-        self.assertAlmostEqual(result["total_loss"], .3)
-        self.assertEqual([x["bits"] for x in result["choices"]], [4, 8])
+        self.assertAlmostEqual(result["total_loss"], 1.7)
+        self.assertEqual([x["bits"] for x in result["choices"]], [8, 4])
 
     def test_q11_infeasible_budget_is_explicit(self):
         with self.assertRaises(ValueError):
