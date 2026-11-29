@@ -107,3 +107,6 @@ Exécution standard :
     python scripts/esn_narma10_benchmark.py --out results/esn_narma10
 
 Le script conserve les N exposants conditionnels et compare les prédicteurs rho, descripteurs, Ψ, Φ et combinés par LOFO. Les coefficients historiques Ψ/Φ sont des comparateurs verrouillés. Les résultats restent exploratoires jusqu'à nested CV, bootstrap par matrice et validation sur plusieurs dimensions.
+
+
+- [Rapport critique et plan de remédiation (2026-11-29)](docs/CRITICAL_REVIEW_AND_REMEDIATION_PLAN_2026-11-29.md)

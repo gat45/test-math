@@ -323,3 +323,21 @@ Le spectre complet doit être conservé. Ne jamais archiver seulement lambda_max
 10. Reproduire les résultats avec une seconde implémentation.
 11. Conserver les échecs et les familles non estimables.
 12. Séparer CI logicielle et validation scientifique.
+
+
+### G. Reproductibilité, validation externe et angles morts (Q90–Q101)
+
+- Q90 — H(0) : convention H(0)=0 appliquée et testée dans tous les modules, y compris les matrices complexes ?
+- Q91 — Complexes : aucun cast réel silencieux ; toutes les adjointes utilisent W* et les normes conservent les composantes imaginaires ?
+- Q92 — Résolvante : tous les modules utilisent-ils le même observable max_theta ||(zI-W)^-1||_2 sur |z|=(1+delta)rho, avec delta, maillage et traitement rho=0 documentés ?
+- Q93 — Pseudo-réplication : matrix_id identifie-t-il W indépendamment de alpha_w, gain et répétitions ?
+- Q94 — Nested CV : tous les choix d'hyperparamètres sont-ils faits dans les folds internes, avec séparation groupée par matrice ?
+- Q95 — Zone marginale : les exposants dans [-epsilon,+epsilon] sont-ils classés indéterminés plutôt que forcés en classe binaire ?
+- Q96 — Déséquilibre : balanced accuracy, sensibilité, spécificité, PR-AUC et prévalence sont-elles rapportées ; accuracy seule interdite ?
+- Q97 — Saturation : les statistiques de D_t=diag(1-x[t+1]^2) expliquent-elles les écarts entre g*rho(W) et le spectre tangent ?
+- Q98 — BBP : l'ensemble nul, la perturbation, la statistique d'outlier et la loi limite sont-ils cohérents avec le modèle réel choisi (Wigner, covariance, Ginibre) ?
+- Q99 — Causalité : des interventions appariées gardent-elles le spectre fixé et modifient-elles H, Gmax, résolvante et Lyapunov ?
+- Q100 — Attracteurs : bassins, cycles, dimension de Kaplan–Yorke et spectre complet sont-ils étudiés au-delà de lambda_max ?
+- Q101 — Données externes : les conclusions persistent-elles sur matrices et tâches réelles, avec manifeste et splits reproductibles ?
+
+Ces questions sont un programme de recherche. Leur présence dans le registre ne signifie pas que les expériences sont exécutées.
