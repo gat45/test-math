@@ -359,3 +359,25 @@ Comparer :
 - CI complète : échec identifié dans l'ancien script psi_functional_quantization_audit.py (import du module scripts depuis une exécution directe). Correctif d'import relatif/fallback ajouté dans le commit suivant.
 - Checks not completed: reproduction LLM/MoE; CI complète après correctif; comptage de citations; audit exhaustif de toutes les publications.
 - Decision: ACCEPT comme cadre de recherche et banc de test. Ne pas déclarer une validation scientifique sur modèles réels.
+
+
+## 10.7 Revue corrective du 29 novembre 2026
+
+Les contrôles de code ont identifié puis corrigé les points suivants :
+- les permutations de résidus du screening sont maintenant restreintes à chaque groupe lorsque `--group-col` est fourni ;
+- le schéma de permutation utilisé est écrit dans le JSON ;
+- les paramètres de validation du screening et les dimensions des groupes sont contrôlés ;
+- les entrées et sorties du modèle Sobol sont contrôlées (dimensions, taille d'échantillon et valeurs finies) ;
+- les plans factoriels rejettent les seeds vides ou dupliquées, les niveaux invalides et les largeurs de bits incohérentes ;
+- un intervalle bootstrap n'est plus présenté comme estimé lorsqu'il n'existe qu'une seule répétition ;
+- des tests de non-régression couvrent ces cas ;
+- la commande ciblée du README utilise `unittest discover`, sans dépendre de l'import implicite du dossier `tests`.
+
+**Statut d'exécution de cette revue corrective :** les modifications sont poussées sur `main`. L'environnement d'exécution local de cette session ne peut pas résoudre `github.com`. Le connecteur GitHub ne fournit pas de déclenchement manuel de workflow ni de résultat de run pour les commits push. Les tests de cette correction sont donc **préparés mais non exécutés dans cette session**. Ne pas annoncer PASS avant un run CI observé.
+
+**Limites restantes :**
+- les permutations intra-groupe supposent l'échangeabilité des résidus au sein de chaque groupe ; elles ne sont pas adaptées automatiquement aux séries temporelles ou aux groupes avec structure interne ;
+- le screening maxT est exploratoire et ne remplace pas un protocole d'inférence préenregistré ;
+- les tests synthétiques ne valident pas la méthode sur un Transformer réel ;
+- les indices Sobol classiques supposent des facteurs indépendants ;
+- le plan 2×2 génère un protocole et analyse des mesures fournies ; il ne lance pas un quantificateur.
