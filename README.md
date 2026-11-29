@@ -127,3 +127,15 @@ Le diagnostic BBP est défini uniquement pour un spike additif GOE/Wigner :
     python scripts/bbp_wigner_diagnostics.py --out results/bbp_wigner --n 256
 
 L'observable est un vecteur (valeur propre maximale, écart au bord du bulk, recouvrement du vecteur propre). Ne pas transposer les formules Wigner à Ginibre.
+
+## Quantification spectrale — audit exploratoire PSI_Q
+
+- [Rapport PSI_Q / quantification des poids](docs/PSI_QUANTIZATION_AUDIT_2026-11-29.md)
+- [Script déterministe sur 84 matrices synthétiques](scripts/psi_quantization_audit.py)
+
+Exécution :
+
+    python scripts/psi_quantization_audit.py --out results/psi_quantization_audit
+    python scripts/psi_quantization_audit.py --symmetric-codes --out results/psi_quantization_audit_symmetric
+
+Cette campagne mesure l'erreur relative de reconstruction des poids. Elle ne mesure pas la qualité fonctionnelle d'un LLM. Les résultats initiaux rapportés sont distingués des résultats reproduits par le script versionné.
