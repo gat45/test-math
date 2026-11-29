@@ -74,7 +74,7 @@ The result is psi_validation.json.
 ## 4. Falsification criteria
 
 Do not accept predictive validity from training fit alone. Require:
-- held-out LOFO and LODO scores that improve on simple baselines;
+- held-out LOFO and LODO scores that improve on the rho-plus-rank baseline and the Z-only baseline;
 - stable fitted parameters across folds and seeds;
 - uncertainty intervals from a matrix-cluster bootstrap;
 - residual checks by family, dimension, H, r_eff, and Z;
