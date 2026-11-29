@@ -4,6 +4,10 @@ Dépôt de recherche avec métrologie spectrale, scripts d'analyse et banc synth
 
 ## Navigation principale
 
+- [Audit croisé dépôt × littérature et plan d'investigation (2026-11-29)](docs/LITERATURE_CROSS_AUDIT_2026-11-29.md)
+- [LoopedQwen × Geniex — algorithmes, hypothèses Q09–Q14 et tests mathématiques](docs/LOOPEDQWEN_MATH_INTEGRATION.md)
+- [Contrats mathématiques synthétiques Q09–Q14](tests/test_loopedqwen_math.py) — invariants unitaires, pas une validation LLM end-to-end.
+
 - **[Registre complet des questions et axes d'investigation](docs/RESEARCH_QUESTIONS_AND_INVESTIGATION_MATRIX_2026-11-29.md)** — 89 questions Q01–Q89, 14 axes transversaux, priorités P0–P3, contrat de données, comparateurs et boucles de vérification.
 - [Revue de littérature — croisements i/k, quantification, spectre, Jacobiennes et MoE](docs/FACTOR_IK_LITERATURE_REVIEW_2026-11-29.md)
 - [Rapport scientifique RNN / DMFT / BBP](docs/RNN_DMFT_BBP_AUDIT.md)
@@ -158,3 +162,17 @@ Exécution :
     python scripts/quantization_pairwise_design.py design --units layer0,layer1,layer2 --out results/quant_pair_design.csv
 
 Attention : le screening statistique ne prouve pas la causalité. Sobol suppose des entrées indépendantes. Le plan 2×2 prépare des interventions mais ne lance pas lui-même un quantificateur. Aucun test LLM réel n'est inclus.
+
+
+## LoopedQwen — tests mathématiques Q09–Q14
+
+- [Rapport complet et sources](docs/LOOPEDQWEN_MATH_INTEGRATION.md)
+- [Audit croisé avec la littérature](docs/LITERATURE_CROSS_AUDIT_2026-11-29.md)
+- [Contrats NumPy Q09–Q14](scripts/loopedqwen_math.py)
+- [Tests unitaires Q09–Q14](tests/test_loopedqwen_math.py)
+
+Exécution ciblée :
+
+    python -m unittest discover -s tests -p test_loopedqwen_math.py -v
+
+Le contrôle Hadamard utilise une matrice de Sylvester 16×16 ; il ne prétend pas reproduire la matrice Sloane Had.16.3 ni le codeur treillis A16/Barnes–Wall source. Les tests sont synthétiques et ne valident pas Qwen3.8-27B.
