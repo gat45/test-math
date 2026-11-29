@@ -35,7 +35,7 @@ NMSE=\frac{\operatorname{mean}((\hat y-y)^2)}
 
 ## Familles de matrices
 
-Le générateur couvre gaussienne, orthogonale, symétrique, triangulaire non normale, Jordan, sparse et faible rang + bruit. Chaque matrice est normalisée à un rayon spectral cible. Conserver matrix_id, famille, dimension et seed. La campagne par défaut ne varie qu'une dimension et un rayon ; la généralisation LODO exige plusieurs exécutions avec plusieurs dimensions.
+Le générateur couvre gaussienne, orthogonale, symétrique, triangulaire non normale, Jordan, sparse et faible rang + bruit. Chaque matrice est normalisée à un rayon spectral cible. Conserver matrix_id, famille, dimension et seed. La campagne accepte une grille de rayons via --rhos. Exécuter d'abord à rho fixé pour apparier les familles, puis sur plusieurs rayons pour donner au sélecteur rho seul une variation exploitable. La généralisation LODO exige plusieurs exécutions avec plusieurs dimensions.
 
 ## Spectre conditionnel complet : Benettin-QR
 
@@ -100,7 +100,7 @@ Aucune hypothèse n'est acceptée sans résultat hors échantillon et incertitud
 
 ## Exécution
 
-    python scripts/esn_narma10_benchmark.py --out results/esn_narma10 --n 100 --seeds 0 1 2
+    python scripts/esn_narma10_benchmark.py --out results/esn_narma10 --n 100 --rhos 0.6 0.9 1.1 --seeds 0 1 2
     python -m unittest tests.test_esn_narma10_benchmark -v
 
 Smoke test CI : petite dimension, courtes séquences et peu de matrices. Il valide le logiciel, pas les hypothèses scientifiques.

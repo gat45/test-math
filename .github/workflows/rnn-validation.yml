@@ -40,7 +40,7 @@ jobs:
 
       - name: Run ESN NARMA-10 and full conditional Lyapunov spectrum smoke test
         run: |
-          python scripts/esn_narma10_benchmark.py --out results/esn_narma10 --n 8 --seeds 0 1 2 --families gaussian orthogonal symmetric triangular jordan sparse lowrank --input-repeats 1 --washout 20 --train-steps 100 --test-steps 100
+          python scripts/esn_narma10_benchmark.py --out results/esn_narma10 --n 8 --rhos 0.7 0.9 --seeds 0 1 2 --families gaussian orthogonal symmetric triangular jordan sparse lowrank --input-repeats 1 --washout 20 --train-steps 100 --test-steps 100
 
       - name: Upload outputs
         uses: actions/upload-artifact@v4

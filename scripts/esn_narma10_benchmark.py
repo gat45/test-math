@@ -234,30 +234,33 @@ def evaluate_spectrum_lofo(rows):
 def run(args):
     out=Path(args.out); out.mkdir(parents=True,exist_ok=True)
     rows=[]; spectra=[]
+    rho_targets=args.rhos if args.rhos else [args.rho]
     for family in args.families:
-        for seed in args.seeds:
-            w=make_matrix(family,args.n,seed,args.rho)
-            matrix_id=f"{family}|n={args.n}|rho={args.rho:g}|seed={seed}"
-            desc=spectral_descriptors(w,args.input_scale)
-            for repeat in range(args.input_repeats):
-                base=seed*100003+repeat*7919
-                rng=np.random.default_rng(base+17)
-                win=rng.normal(0.0,args.input_scale,size=(args.n,1))
-                utr,ytr=narma10(args.washout+args.train_steps,base+31)
-                ute,yte=narma10(args.washout+args.test_steps,base+47)
-                strn=run_reservoir(w,utr,win)
-                weights=ridge_readout(strn,ytr,args.washout,args.ridge)
-                stest=run_reservoir(w,ute,win)
-                pred=predict_readout(stest[args.washout:],weights)
-                error=nmse(yte[args.washout:],pred)
-                exponents=benettin_qr(stest,w,args.washout,1)
-                summary=spectrum_summary(exponents,args.zero_tol)
-                oid=f"{matrix_id}|input_repeat={repeat}"
-                spectra.append({"spectrum_id":oid,"matrix_id":matrix_id,"family":family,
-                    "n":args.n,"seed":seed,"input_repeat":repeat,**summary,
-                    "exponents":json.dumps([float(v) if np.isfinite(v) else None for v in exponents])})
-                rows.append({"obs_id":oid,"matrix_id":matrix_id,"family":family,
-                    "n":args.n,"seed":seed,"input_repeat":repeat,"nmse":error,**desc,**summary})
+        for rho_target in rho_targets:
+            for seed in args.seeds:
+                w=make_matrix(family,args.n,seed,rho_target)
+                matrix_id=f"{family}|n={args.n}|rho={rho_target:g}|seed={seed}"
+                desc=spectral_descriptors(w,args.input_scale)
+                for repeat in range(args.input_repeats):
+                    base=seed*100003+repeat*7919
+                    rng=np.random.default_rng(base+17)
+                    win=rng.normal(0.0,args.input_scale,size=(args.n,1))
+                    utr,ytr=narma10(args.washout+args.train_steps,base+31)
+                    ute,yte=narma10(args.washout+args.test_steps,base+47)
+                    strn=run_reservoir(w,utr,win)
+                    weights=ridge_readout(strn,ytr,args.washout,args.ridge)
+                    stest=run_reservoir(w,ute,win)
+                    pred=predict_readout(stest[args.washout:],weights)
+                    error=nmse(yte[args.washout:],pred)
+                    exponents=benettin_qr(stest,w,args.washout,1)
+                    summary=spectrum_summary(exponents,args.zero_tol)
+                    oid=f"{matrix_id}|input_repeat={repeat}"
+                    spectra.append({"spectrum_id":oid,"matrix_id":matrix_id,"family":family,
+                        "n":args.n,"seed":seed,"rho_target":rho_target,"input_repeat":repeat,**summary,
+                        "exponents":json.dumps([float(v) if np.isfinite(v) else None for v in exponents])})
+                    rows.append({"obs_id":oid,"matrix_id":matrix_id,"family":family,
+                        "n":args.n,"seed":seed,"rho_target":rho_target,"input_repeat":repeat,
+                        "nmse":error,**desc,**summary})
     for name,data in (("esn_narma10_observations.csv",rows),("esn_lyapunov_spectra.csv",spectra)):
         if data:
             with (out/name).open("w",newline="",encoding="utf-8") as f:
@@ -268,7 +271,7 @@ def run(args):
       "reservoir":"x[t+1]=tanh(W x[t]+Win u[t]); fixed W; ridge readout",
       "spectrum":"N conditional Lyapunov exponents; Benettin QR each driven test step",
       "matrix_count":len({r["matrix_id"] for r in rows}),"observation_count":len(rows),
-      "n":args.n,"rho_target":args.rho,"families":args.families,"seeds":args.seeds,
+      "n":args.n,"rho_targets":rho_targets,"families":args.families,"seeds":args.seeds,
       "input_repeats":args.input_repeats,
       "narma":{"washout":args.washout,"train_steps":args.train_steps,"test_steps":args.test_steps,
                "input_distribution":"Uniform[0,0.5]"},
@@ -279,7 +282,8 @@ def run(args):
       "models":["rho","descriptors","psi","phi","combined"],
       "locked_coefficients":{"Psi":HISTORICAL_PSI,"Phi_lambda":HISTORICAL_PHI_LAMBDA},
       "limitations":["LOFO regression is exploratory, not nested CV.",
-        "One dimension and one target rho per run; LODO requires multiple runs/dimensions.",
+        "One dimension per run; LODO requires multiple runs/dimensions.",
+        "Rho sweep is required for a non-degenerate rho-only selector; fixed-rho comparisons isolate matrix-family effects.",
         "No hyperparameter tuning; same input scale and ridge across families.",
         "Exponents are conditional on driven test inputs, not autonomous exponents.",
         "Historical Psi/Phi coefficients are locked comparators, not validated parameters."]}
@@ -291,6 +295,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out",default="results/esn_narma10")
     p.add_argument("--n",type=int,default=100); p.add_argument("--rho",type=float,default=0.9)
+    p.add_argument("--rhos",nargs="+",type=float,default=None)
     p.add_argument("--families",nargs="+",default=["gaussian","orthogonal","symmetric","triangular","jordan","sparse","lowrank"])
     p.add_argument("--seeds",nargs="+",type=int,default=list(range(10)))
     p.add_argument("--input-repeats",type=int,default=2); p.add_argument("--washout",type=int,default=200)
@@ -298,7 +303,7 @@ def main():
     p.add_argument("--input-scale",type=float,default=0.5); p.add_argument("--ridge",type=float,default=1e-6)
     p.add_argument("--zero-tol",type=float,default=1e-4)
     a=p.parse_args()
-    if a.n<2 or a.rho<=0 or a.washout<10 or min(a.train_steps,a.test_steps)<20 or a.input_repeats<1:
+    if a.n<2 or a.rho<=0 or (a.rhos and any(v<=0 for v in a.rhos)) or a.washout<10 or min(a.train_steps,a.test_steps)<20 or a.input_repeats<1:
         p.error("Invalid dimension, rho, washout, sequence length or repeat count")
     run(a)
 
