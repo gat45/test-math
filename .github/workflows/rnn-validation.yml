@@ -30,7 +30,9 @@ jobs:
       - name: Run consolidated spectral framework smoke test
         run: python scripts/spectral_framework.py --out results/spectral_framework --n 8 12 --seeds 0 1 --strengths 0.1 0.3 --resolvent-points 24
       - name: Run controlled criticality hypotheses smoke test
-        run: python scripts/criticality_hypotheses.py --out results/criticality --n 8 --seeds 0 1 --rho-targets 0.8 --shears 0.2 0.5 --gains 0.5 0.8 1.0 1.2 1.5 --steps 300 --burn 100 --horizon 8 --contour-points 12 --lyapunov-repeats 1
+        run: |
+          echo "Unified resolvent diagnostic: max 2-norm on radius (1+0.05)*rho(W)."
+          python scripts/criticality_hypotheses.py --out results/criticality --n 8 --seeds 0 1 --rho-targets 0.8 --shears 0.2 0.5 --gains 0.5 0.8 1.0 1.2 1.5 --steps 300 --burn 100 --horizon 8 --contour-points 12 --lyapunov-repeats 1
       - name: Run extended M0-M4 audit
         run: python scripts/rnn_extended_audit.py --out results/extended_audit --n 8 12 --seeds 0 1 --families normal jordan gaussian --rhos 0.6 0.9 --alphas 0.5 1.0 --gains 0.7 1.0 1.3 --strengths 0 0.2 --steps 350 --burn 100 --lyapunov-repeats 1 --horizon 8 --resolvent-points 12 --bootstrap-reps 100
       - name: Run Psi predictive-model smoke tests
