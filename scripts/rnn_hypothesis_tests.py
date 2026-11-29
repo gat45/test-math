@@ -60,7 +60,8 @@ def resolvent_peak(w: np.ndarray, points: int = 48, radius: float | None = None,
     rho = spectral_radius(w)
     if radius is None:
         if rho <= 0:
-            raise ValueError("Resolvent contour undefined when rho(W)=0")
+            # The zero-radius contour passes through the spectrum at z=0.
+            return float("inf")
         radius = (1.0 + margin) * rho
     if radius <= 0:
         raise ValueError("Contour radius must be positive")
