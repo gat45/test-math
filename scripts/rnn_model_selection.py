@@ -69,16 +69,20 @@ def make_dataset(a):
           rpr=participation_rank(w); rent=entropy_rank(w)
           gmax,_=transient_gain(w,min(a.horizon,max(5,n)))
           rsv=resolvent_peak(w,points=a.resolvent_points)
+          matrix_id=f"{family}|N{n}|s{seed}|j{strength:g}|rho_target{rho_target:g}"
+          lyapunov_by_gain={}
+          for g in a.gains:
+            lyapunov_by_gain[g]=top_lyapunov_rnn(
+                w,g,seed+a.lyapunov_seed_offset,steps=a.steps,burn=a.burn)
           for alpha_value in a.alphas:
            z=alpha_value*rho*h if np.isfinite(h) else float("nan")
            alpha_rho=alpha_value*rho
            phi=math.log(z)-a.lambda_phi*math.log(rpr) if z>0 and rpr>0 else float("nan")
-           matrix_id=f"{family}|N{n}|s{seed}|j{strength:g}|rho{rho:.4g}|a{alpha_value:.4g}"
            for g in a.gains:
-            lyap=top_lyapunov_rnn(w,g,seed+a.lyapunov_seed_offset,
-                                  steps=a.steps,burn=a.burn)
+            lyap=lyapunov_by_gain[g]
             if not np.isfinite(lyap): continue
             rows.append({
+              "obs_id":f"{matrix_id}|alpha_w={alpha_value:g}|g={g:g}",
               "matrix_id":matrix_id,"family":family,"n":n,"seed":seed,
               "strength":strength,"g":g,"rho":rho,"H":h,
               "alpha_w":alpha_value,"r_eff":rpr,"r_entropy":rent,

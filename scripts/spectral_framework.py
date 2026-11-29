@@ -17,7 +17,7 @@ import numpy as np
 
 
 def spectral_radius(w: np.ndarray) -> float:
-    w = np.asarray(w, dtype=float)
+    w = np.asarray(w)
     if w.ndim != 2 or w.shape[0] != w.shape[1]:
         raise ValueError("W must be a square matrix")
     vals = np.linalg.eigvals(w)
@@ -32,12 +32,12 @@ def henrici_nonnormality(w: np.ndarray) -> float:
     denom = float(np.linalg.norm(w, "fro") ** 2)
     if denom == 0.0:
         return 0.0
-    return float(np.linalg.norm(w.T @ w - w @ w.T, "fro") / denom)
+    return float(np.linalg.norm(w.conj().T @ w - w @ w.conj().T, "fro") / denom)
 
 
 def participation_rank(w: np.ndarray) -> float:
     """Effective rank (participation ratio) of squared singular values."""
-    s = np.linalg.svd(np.asarray(w, dtype=float), compute_uv=False)
+    s = np.linalg.svd(np.asarray(w), compute_uv=False)
     q = s * s
     denom = float(q @ q)
     return float((q.sum() ** 2) / denom) if denom > 0 else 0.0
@@ -121,14 +121,16 @@ def descriptor_rank(x: np.ndarray, relative_tolerance: float = 1e-8) -> dict:
 
 
 def resolvent_peak(w: np.ndarray, points: int = 128,
-                   radius: float | None = None) -> float:
-    """Grid diagnostic max ||(zI-W)^-1||2 on a circular contour."""
-    w = np.asarray(w, dtype=float)
+                   radius: float | None = None, margin: float = 0.05) -> float:
+    """max ||(zI-W)^-1||_2 on |z|=(1+margin)*rho(W); grid diagnostic."""
+    w = np.asarray(w)
     if w.ndim != 2 or w.shape[0] != w.shape[1]:
         raise ValueError("W must be square")
     if points < 8:
         raise ValueError("points must be >= 8")
-    r = (1.05 * spectral_radius(w)) if radius is None else float(radius)
+    if margin <= 0:
+        raise ValueError("margin must be positive")
+    r = ((1.0 + margin) * spectral_radius(w)) if radius is None else float(radius)
     if r <= 0:
         raise ValueError("Contour radius must be positive")
     eye = np.eye(w.shape[0], dtype=complex)

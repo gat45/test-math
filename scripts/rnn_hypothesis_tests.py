@@ -16,10 +16,12 @@ def spectral_radius(w: np.ndarray) -> float:
     return float(np.max(np.abs(vals))) if vals.size else 0.0
 
 def nonnormality_h(w: np.ndarray) -> float:
+    w = np.asarray(w)
+    adj = w.conj().T
     denom = float(np.linalg.norm(w, "fro") ** 2)
     if denom == 0.0:
-        return float("nan")
-    return float(np.linalg.norm(w.T @ w - w @ w.T, "fro") / denom)
+        return 0.0
+    return float(np.linalg.norm(adj @ w - w @ adj, "fro") / denom)
 
 def participation_rank(w: np.ndarray) -> float:
     s = np.linalg.svd(w, compute_uv=False)
@@ -43,7 +45,15 @@ def transient_gain(w: np.ndarray, horizon: int = 30) -> Tuple[float, int]:
         if gain > best: best, best_k = gain, k
     return best, best_k
 
-def resolvent_peak(w: np.ndarray, points: int = 48, radius: float = 1.0) -> float:
+def resolvent_peak(w: np.ndarray, points: int = 48, radius: float | None = None,
+                   margin: float = 0.05) -> float:
+    """max ||(zI-W)^-1||_2 on |z|=(1+margin)*rho(W); grid diagnostic."""
+    w = np.asarray(w)
+    rho = spectral_radius(w)
+    if rho == 0.0:
+        return 0.0
+    if radius is None:
+        radius = (1.0 + margin) * rho
     n = w.shape[0]; eye = np.eye(n, dtype=complex); peak = 0.0
     for theta in np.linspace(0.0, 2*np.pi, points, endpoint=False):
         z = radius * np.exp(1j*theta)

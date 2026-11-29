@@ -16,6 +16,14 @@ from spectral_framework import (
 
 
 class SpectralFrameworkTests(unittest.TestCase):
+    def test_zero_matrix_has_zero_henrici_measure(self):
+        self.assertEqual(henrici_nonnormality(np.zeros((3, 3))), 0.0)
+
+    def test_complex_matrix_preserves_imaginary_component(self):
+        w = np.array([[1.0 + 1.0j, 2.0j], [0.0, 0.5 - 0.2j]])
+        self.assertGreater(henrici_nonnormality(w), 0.0)
+        self.assertAlmostEqual(spectral_radius(w), max(abs(np.linalg.eigvals(w))))
+
     def test_normal_matrix_has_zero_henrici_measure(self):
         w = np.diag([0.9, 0.4, -0.2])
         self.assertAlmostEqual(henrici_nonnormality(w), 0.0, places=14)
@@ -61,6 +69,12 @@ class SpectralFrameworkTests(unittest.TestCase):
         gain, k = transient_gain(np.diag([0.5, 0.2]), horizon=5)
         self.assertAlmostEqual(gain, 1.0, places=12)
         self.assertEqual(k, 0)
+
+    def test_resolvent_uses_scaled_spectral_contour(self):
+        w = np.diag([0.8, 0.2])
+        value = resolvent_peak(w, points=64)
+        expected = resolvent_peak(w, points=64, radius=1.05*0.8)
+        self.assertAlmostEqual(value, expected, places=12)
 
     def test_resolvent_grid_is_finite_for_diagonal_matrix(self):
         value = resolvent_peak(np.diag([0.2, 0.4]), points=64)

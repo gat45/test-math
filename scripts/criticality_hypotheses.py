@@ -65,7 +65,7 @@ def transient_gain(w, gain=1.0, horizon=50):
 
 
 def resolvent_contour(w, margin=0.05, points=64):
-    """Mean log 2-norm resolvent on radius (1+margin)*rho; grid diagnostic."""
+    """Max 2-norm resolvent on |z|=(1+margin)*rho; circular-grid diagnostic."""
     w = _square(w)
     if margin <= 0 or points < 8:
         raise ValueError("margin must be positive and points >= 8")
@@ -74,12 +74,14 @@ def resolvent_contour(w, margin=0.05, points=64):
         return 0.0, 0.0
     radius = (1.0 + margin) * rho
     eye = np.eye(w.shape[0], dtype=complex)
-    values = []
+    peak = 0.0
     for theta in np.linspace(0.0, 2.0*np.pi, points, endpoint=False):
         z = radius * np.exp(1j*theta)
         smallest = float(np.linalg.svd(z*eye-w, compute_uv=False)[-1])
-        values.append(float("inf") if smallest <= np.finfo(float).tiny else -math.log(smallest))
-    return float(np.mean(values)), float(radius)
+        if smallest <= np.finfo(float).tiny:
+            return float("inf"), float(radius)
+        peak = max(peak, 1.0/smallest)
+    return float(peak), float(radius)
 
 
 def tangent_lyapunov(w, gain, seed=0, steps=2000, burn=500, x_scale=0.05):
@@ -176,7 +178,7 @@ def run_experiments(out, dimensions, seeds, rho_targets, shears, gains,
                         "H": h, "r_eff": r_eff, "Gmax_gW": gmax_gw,
                         "lyapunov": le, "lyapunov_rep": rep,
                         "chaos_label": int(le > 1e-3) if np.isfinite(le) else -1,
-                        "log_resolvent_mean": pmean,
+                        "resolvent_peak_grid": pmean,
                     })
                 finite = [v for v in repeats if np.isfinite(v)]
                 exponents.append(float(np.mean(finite)) if finite else float("nan"))
@@ -210,7 +212,7 @@ def run_experiments(out, dimensions, seeds, rho_targets, shears, gains,
           "n":n, "rho_target":rt, "seed":seed, "triangular_shear_H":tri["H"],
           "rho_difference":tri["rho"]-base["rho"],
           "Gmax_difference":tri["Gmax_W"]-base["Gmax_W"],
-          "log_resolvent_difference":tri["log_resolvent_mean"]-base["log_resolvent_mean"],
+          "resolvent_peak_difference":tri["resolvent_peak_grid"]-base["resolvent_peak_grid"],
           "delta_g_difference":tri["delta_g_lyapunov_minus_local"]-base["delta_g_lyapunov_minus_local"],
         })
     write_csv("criticality_paired_comparisons.csv", paired)
