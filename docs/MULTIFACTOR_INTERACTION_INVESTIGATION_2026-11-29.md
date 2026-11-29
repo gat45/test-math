@@ -381,3 +381,53 @@ Les contrôles de code ont identifié puis corrigé les points suivants :
 - les tests synthétiques ne valident pas la méthode sur un Transformer réel ;
 - les indices Sobol classiques supposent des facteurs indépendants ;
 - le plan 2×2 génère un protocole et analyse des mesures fournies ; il ne lance pas un quantificateur.
+
+
+## 10.8 Exécution locale ciblée — 29 novembre 2026
+
+**Résultat observé dans l'environnement Python de validation de cette session.** Les quatre fichiers Python testés ont été récupérés depuis la branche `main` via GitHub, puis exécutés localement. Le dépôt complet n'a pas pu être cloné car la résolution DNS de `github.com` a échoué. Il s'agit donc d'une reproduction ciblée des fichiers concernés, pas d'un checkout Git complet.
+
+### Tests unitaires ciblés
+
+Commande :
+```bash
+python -m unittest discover -s tests -p test_factor_interaction_discovery.py -v
+```
+
+Résultat : **14 tests PASS, 0 FAIL, 0 ERROR** ; durée 0,214 s.
+
+### Compilation
+
+`py_compile` : **3 scripts PASS** :
+- `scripts/factor_interaction_discovery.py`
+- `scripts/sobol_interaction_benchmark.py`
+- `scripts/quantization_pairwise_design.py`
+
+### Smoke tests CLI
+
+- Screening factoriel en mode demo : **PASS**.
+  - 1 200 lignes ; 900 train ; 300 test ; 60 groupes.
+  - MSE effets principaux : 0,821116.
+  - MSE tous les termes pairwise : 0,170232.
+  - Gain MSE : 0,650884 ; bootstrap 95 % [0,529900 ; 0,790038].
+  - Schéma de permutation annoncé : résidus permutés à l'intérieur des groupes d'entraînement.
+  - La paire synthétique `x0 × x1` arrive première ; p maxT = 0,01 avec 99 permutations.
+- Sobol avec interactions paire + triple : **PASS**.
+  - Interaction pure `(x0,x1)` : 0,58436.
+  - Interaction pure `(x1,x2,x3)` : 0,09040.
+- Sobol sur modèle additif : **PASS**.
+  - Interaction absolue maximale : 2,22e-16.
+- Génération d'un plan 2×2 pour trois unités et trois seeds : **PASS**.
+  - 36 lignes générées.
+- Analyse CLI du plan rempli par une métrique synthétique : **PASS**.
+  - Trois paires analysées ; interaction récupérée : 5,0 pour chacune.
+
+### Portée et limites
+
+Ces résultats valident les tests unitaires ciblés et les chemins CLI sur données synthétiques. Ils ne valident pas :
+- l'ensemble des tests du dépôt ;
+- le workflow GitHub Actions ;
+- la validité statistique des permutations pour des données temporelles ou dépendantes ;
+- la performance sur des poids ou activations d'un Transformer réel.
+
+Le clonage complet a échoué par indisponibilité DNS. Aucun statut CI n'a été retourné par les contrôles GitHub disponibles. **CI : NON VÉRIFIÉE.** **Tests complets du dépôt : NON EXÉCUTÉS.**
