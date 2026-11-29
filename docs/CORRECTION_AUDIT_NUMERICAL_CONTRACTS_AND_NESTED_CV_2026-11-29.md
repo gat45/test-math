@@ -64,3 +64,27 @@ python scripts/ordered_jacobian_diagnostics.py --input jacobians.npz --window-le
 ```
 
 It exports per-window ordered growth, permutation mean/std, ordered-minus-null difference and percentile rank. The products are rescaled after each multiplication to avoid overflow while retaining the exact logarithmic norm.
+
+
+## Mathematical interpretation safeguards
+
+### Saturation is directional, not a scalar gain correction
+
+For the autonomous tanh map, the tangent matrix is
+`J_t = D_t gW`, with `D_t=diag(1-x[t+1]^2)`.
+The average of `1-x_i^2` is a useful saturation diagnostic. However,
+`g rho(W) mean(1-x^2)` is only a scalar heuristic. In general it is not the
+spectral radius, operator norm or Lyapunov exponent of `D_t gW`, because
+`D_t` and `W` do not commute and the product is time ordered.
+Report the distribution of diagonal entries of `D_t`, singular values of
+`J_t`, and the ordered products separately.
+
+### BBP model separation
+
+Do not apply the Wigner rank-one formula `theta + 1/theta` to a non-Hermitian
+Ginibre matrix. Keep separate experiment definitions for:
+- GOE/Wigner plus a Hermitian rank-one spike, with its Wigner BBP edge;
+- Ginibre plus a rank-one perturbation, with the appropriate circular-law
+  outlier theory and a radial outlier statistic.
+
+The project still does not claim that `Psi` predicts either outlier gap.
