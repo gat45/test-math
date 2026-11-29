@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
 from spectral_contract import (benettin, classify_lyapunov, entropy_rank, henrici,
     participation_rank, prevalence_report, resolvent, resolvent_peak,
-    spectral_radius, transient_gain)
+    resolvent_log_peak, spectral_radius, transient_gain)
 
 
 class SpectralContractTests(unittest.TestCase):
@@ -39,7 +39,9 @@ class SpectralContractTests(unittest.TestCase):
     def test_resolvent_reducer_outputs(self):
         w=np.diag([0.8,0.2])
         self.assertTrue(np.isfinite(resolvent(w,reduce="mean_log")))
-        self.assertTrue(np.isfinite(resolvent_peak(w)))
+        self.assertAlmostEqual(resolvent_peak(w,points=64),25.0,places=10)
+        self.assertAlmostEqual(resolvent_log_peak(w,points=64),np.log(25.0),places=10)
+        self.assertAlmostEqual(resolvent(w,reduce="peak",points=64),25.0,places=10)
 
     def test_transient_gain_includes_k_zero(self):
         self.assertEqual(transient_gain(np.diag([0.5,0.2]),5),(1.0,0))
