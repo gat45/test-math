@@ -138,7 +138,7 @@ Sources :
 5. Conserver les anciens résultats comme archives, pas comme sorties comparables.
 
 ### P1 — validation externe
-1. Nested CV groupée par matrice.
+1. Étendre la nested CV groupée par matrice au benchmark ESN et valider sur des familles externes indépendantes.
 2. NARMA-10 : plusieurs dimensions, familles, rayons, graines et répétitions.
 3. Mackey–Glass et tâches de mémoire.
 4. Spectre QR complet autonome et conditionnel.
