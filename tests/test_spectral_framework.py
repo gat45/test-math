@@ -81,9 +81,8 @@ class SpectralFrameworkTests(unittest.TestCase):
         self.assertTrue(np.isfinite(value))
         self.assertGreater(value, 0)
 
-    def test_resolvent_zero_radius_is_explicitly_undefined(self):
-        with self.assertRaises(ValueError):
-            resolvent_peak(np.zeros((3, 3)), points=32)
+    def test_zero_radius_resolvent_is_infinite_at_singular_contour(self):
+        self.assertEqual(resolvent_peak(np.zeros((3, 3)), points=32), float("inf"))
 
     def test_complex_henrici_uses_conjugate_adjoint(self):
         w = np.array([[1+1j, 2j], [0.5j, 0.2-0.1j]])
