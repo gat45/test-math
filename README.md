@@ -5,6 +5,7 @@ Dépôt de recherche avec métrologie spectrale, scripts d'analyse et banc synth
 ## Navigation principale
 
 - **[Registre complet des questions et axes d'investigation](docs/RESEARCH_QUESTIONS_AND_INVESTIGATION_MATRIX_2026-11-29.md)** — 89 questions Q01–Q89, 14 axes transversaux, priorités P0–P3, contrat de données, comparateurs et boucles de vérification.
+- [Revue de littérature — croisements i/k, quantification, spectre, Jacobiennes et MoE](docs/FACTOR_IK_LITERATURE_REVIEW_2026-11-29.md)
 - [Rapport scientifique RNN / DMFT / BBP](docs/RNN_DMFT_BBP_AUDIT.md)
 - [Audit du code expérimental fourni](docs/EXTENDED_RNN_CODE_AUDIT_2026-11-29.md)
 - [Plan de revue croisée et investigations](docs/REVIEW_AND_INVESTIGATION_PLAN_2026-11-29.md)
@@ -138,4 +139,4 @@ Exécution :
     python scripts/psi_quantization_audit.py --out results/psi_quantization_audit
     python scripts/psi_functional_quantization_audit.py --out results/psi_functional_audit
 
-Le mode --symmetric-codes est conservé comme contrôle : avec l'échelle max-abs actuelle, il est mathématiquement équivalent au mode historique, car le code -qmax-1 est inatteignable. La seconde campagne mesure aussi l'erreur relative de sortie sur activations synthétiques. Aucune des deux ne mesure la qualité fonctionnelle d'un LLM. Elle ne mesure pas la qualité fonctionnelle d'un LLM. Les résultats initiaux rapportés sont distingués des résultats recalculés après correction des seeds.
+Le mode --symmetric-codes est conservé comme contrôle : avec l'échelle max-abs actuelle, il est mathématiquement équivalent au mode historique, car le code -qmax-1 est inatteignable. La seconde campagne mesure aussi l'erreur relative de sortie sur activations synthétiques. Aucune des deux ne mesure la qualité fonctionnelle d'un LLM. Les résultats initiaux rapportés sont distingués des résultats recalculés après correction des seeds.
