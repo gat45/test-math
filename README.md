@@ -4,7 +4,7 @@ Dépôt de recherche avec métrologie spectrale, scripts d'analyse et banc synth
 
 ## Navigation principale
 
-- **[Registre complet des questions et axes d'investigation](docs/RESEARCH_QUESTIONS_AND_INVESTIGATION_MATRIX_2026-11-29.md)** — 84 questions Q01–Q84, 14 axes transversaux, priorités P0–P3, contrat de données, comparateurs et boucles de vérification.
+- **[Registre complet des questions et axes d'investigation](docs/RESEARCH_QUESTIONS_AND_INVESTIGATION_MATRIX_2026-11-29.md)** — 89 questions Q01–Q89, 14 axes transversaux, priorités P0–P3, contrat de données, comparateurs et boucles de vérification.
 - [Rapport scientifique RNN / DMFT / BBP](docs/RNN_DMFT_BBP_AUDIT.md)
 - [Audit du code expérimental fourni](docs/EXTENDED_RNN_CODE_AUDIT_2026-11-29.md)
 - [Plan de revue croisée et investigations](docs/REVIEW_AND_INVESTIGATION_PLAN_2026-11-29.md)
@@ -94,3 +94,16 @@ Les paramètres historiques A=2.099, gamma=0.650, beta=0.800, lambda=-0.07, Phi_
 8. Distinguer smoke test CI et validation scientifique.
 
 Un R² élevé sur train ou un workflow CI réussi ne valide pas une loi scientifique.
+
+
+## ESN / NARMA-10 et spectre complet de Lyapunov
+
+- [Protocole et hypothèses Q85–Q89](docs/ESN_NARMA10_FULL_LYAPUNOV_PROTOCOL.md)
+- [Benchmark ESN/NARMA-10 + Benettin-QR](scripts/esn_narma10_benchmark.py)
+- [Tests Benettin-QR et NARMA-10](tests/test_esn_narma10_benchmark.py)
+
+Exécution standard :
+
+    python scripts/esn_narma10_benchmark.py --out results/esn_narma10
+
+Le script conserve les N exposants conditionnels et compare les prédicteurs rho, descripteurs, Ψ, Φ et combinés par LOFO. Les coefficients historiques Ψ/Φ sont des comparateurs verrouillés. Les résultats restent exploratoires jusqu'à nested CV, bootstrap par matrice et validation sur plusieurs dimensions.

@@ -291,3 +291,35 @@ Sinon : REVISE ou REJECT, même avec un excellent R² train.
 Le socle mathématique local et les outils spectraux sont définissables. Ψ, Φ, les seuils historiques et l'interprétation BBP restent des hypothèses. Priorité : définir les observables, verrouiller les splits par matrice, comparer les baselines, puis tester la généralisation sur familles et dimensions jamais vues.
 
 Mettre à jour le statut de chaque question avec un commit, un artefact, une configuration et un résultat vérifiable.
+
+
+### J. ESN, NARMA-10 et spectre complet de Lyapunov
+
+- Q85 — NARMA-10 : les familles de matrices donnent-elles des NMSE différents à dimension, rayon, Win, entrée et ridge contrôlés ?
+- Q86 — Sélection : Ψ ou Φ prédit-elle le NMSE hors famille mieux que rho seul et que (rho,H,r_PR) ?
+- Q87 — Spectre conditionnel : Benettin-QR retrouve-t-il les N exposants sur la trajectoire ESN pilotée, avec convergence temporelle et contrôles analytiques ?
+- Q88 — Largeur chaotique : Ψ prédit-elle N+, la fraction positive, la somme positive, la largeur, la participation positive ou la dimension de Kaplan–Yorke ?
+- Q89 — Dynamique effective : les descripteurs de J_t=D_t W prédisent-ils mieux le spectre conditionnel que les descripteurs statiques de W ?
+
+Statut initial Q85–Q89 : INCONNU / NON TESTÉ. Le code et les tests logiciels ne constituent pas des résultats expérimentaux.
+
+### Contrat de données ESN / Lyapunov
+
+Chaque observation doit inclure matrix_id, obs_id, famille, dimension, seed matrice, seed entrée, répétition, rho cible et mesuré, H, r_PR, Z, Ψ, Φ, input scale, ridge, washout, longueurs train/test, NMSE, tolérance zéro, N exposants, N+, fraction positive, somme positive, largeur positive, participation positive, dimension Kaplan–Yorke, convention driven/autonomous, nombre de pas QR, versions et commit.
+
+Le spectre complet doit être conservé. Ne jamais archiver seulement lambda_max ou N+.
+
+### Boucle de vérification ESN
+
+1. Vérifier l'alignement temporel de la cible NARMA-10.
+2. Contrôler les générateurs de matrices et le rayon spectral.
+3. Contrôler Benettin-QR sur I et cI.
+4. Comparer QR chaque pas et QR espacée.
+5. Étudier convergence avec durée et washout.
+6. Sensibiliser le seuil de positivité.
+7. Garder les répétitions d'une matrice dans un seul fold.
+8. Comparer rho seul, descripteurs, Ψ, Φ et modèle combiné.
+9. Faire LOFO, LODO, nested CV et bootstrap par matrice.
+10. Reproduire les résultats avec une seconde implémentation.
+11. Conserver les échecs et les familles non estimables.
+12. Séparer CI logicielle et validation scientifique.
