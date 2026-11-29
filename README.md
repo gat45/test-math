@@ -140,3 +140,21 @@ Exécution :
     python scripts/psi_functional_quantization_audit.py --out results/psi_functional_audit
 
 Le mode --symmetric-codes est conservé comme contrôle : avec l'échelle max-abs actuelle, il est mathématiquement équivalent au mode historique, car le code -qmax-1 est inatteignable. La seconde campagne mesure aussi l'erreur relative de sortie sur activations synthétiques. Aucune des deux ne mesure la qualité fonctionnelle d'un LLM. Les résultats initiaux rapportés sont distingués des résultats recalculés après correction des seeds.
+
+
+## Recherche multi-facteurs et interactions
+
+- [Rapport multi-facteurs](docs/MULTIFACTOR_INTERACTION_INVESTIGATION_2026-11-29.md)
+- [Découverte statistique par paires](scripts/factor_interaction_discovery.py)
+- [Indices de Sobol jusqu'à l'ordre 3](scripts/sobol_interaction_benchmark.py)
+- [Plans factoriels 2×2 pour la quantification](scripts/quantization_pairwise_design.py)
+- [Tests du moteur multi-facteurs](tests/test_factor_interaction_discovery.py)
+
+Exécution :
+
+    python -m unittest tests.test_factor_interaction_discovery -v
+    python scripts/factor_interaction_discovery.py --demo --out results/factor_interactions
+    python scripts/sobol_interaction_benchmark.py --kind pair_triple --n 20000 --out results/sobol
+    python scripts/quantization_pairwise_design.py design --units layer0,layer1,layer2 --out results/quant_pair_design.csv
+
+Attention : le screening statistique ne prouve pas la causalité. Sobol suppose des entrées indépendantes. Le plan 2×2 prépare des interventions mais ne lance pas lui-même un quantificateur. Aucun test LLM réel n'est inclus.

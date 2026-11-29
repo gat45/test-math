@@ -384,3 +384,40 @@ Cible : (E_X=\|XW-XQ_4(W)\|_F/\|XW\|_F), avec activations gaussiennes, clairsem�
 Résultats locaux : Spearman(E4,E_X) = 0.9918 (gaussienne), 0.9750 (clairsemée), 0.7725 (corrélée). PSI_Q reste faiblement associé à E_X : -0.1913, -0.1908 et -0.1576 respectivement. Ce contrôle suggère que la distribution des activations modifie le classement, mais il ne valide pas un Transformer ni la propagation multi-couches.
 
 La CI compile et exécute maintenant les deux scripts. Les résultats CI doivent être consultés avant de marquer les tests comme validés.
+
+
+## 15. Recherche multi-facteurs et interactions (2026-11-29)
+
+Questions MF01–MF12 :
+- MF01 — Les interactions entre groupes de quantification améliorent-elles le classement ?
+- MF02 — La sensibilité change-t-elle selon les précisions amont ?
+- MF03 — Les erreurs propagées s'additionnent-elles ?
+- MF04 — Des interactions d'ordre 3 existent-elles ?
+- MF05 — Les modes singuliers sont-ils associés à des groupes spécifiques ?
+- MF06 — Les termes hors diagonale changent-ils la conclusion ?
+- MF07 — Le score JVP améliore-t-il InfoQ, GPTQ et AWQ à budget égal ?
+- MF08 — Shapley améliore-t-il le classement par rapport au plan 2×2 ?
+- MF09 — Le changement de routage MoE explique-t-il une partie de la perte ?
+- MF10 — Les interactions se transfèrent-elles à un deuxième modèle ?
+- MF11 — Les résultats survivent-ils à la correction de multiplicité ?
+- MF12 — Le coût de mesure annule-t-il le gain ?
+
+Scripts :
+- scripts/factor_interaction_discovery.py : effets principaux, interactions par paires, split groupé, holdout, permutation maxT exploratoire et bootstrap groupé.
+- scripts/sobol_interaction_benchmark.py : effets principaux, totaux et interactions pures jusqu'à l'ordre 3.
+- scripts/quantization_pairwise_design.py : plan factoriel 2×2 et différence de différences.
+
+Règles :
+1. Déclarer le nom, l'unité, le domaine et l'intervention de chaque facteur.
+2. Une corrélation n'est pas une causalité.
+3. Ne pas séparer les variantes d'un même modèle entre train et test.
+4. Ne pas appliquer Sobol à des facteurs empiriques corrélés sans modèle adapté.
+5. Corriger la multiplicité.
+6. Valider hors échantillon et à budget identique.
+7. Conserver les résultats négatifs.
+8. Ne pas présenter les résultats synthétiques comme une validation LLM.
+
+Priorités :
+- P0 : MF01, MF02, MF03, MF07, MF10, MF11.
+- P1 : MF04, MF05, MF06, MF08, MF09.
+- P2 : MF12.

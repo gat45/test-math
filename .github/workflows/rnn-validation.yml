@@ -20,9 +20,14 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile scripts
-        run: python -m py_compile scripts/spectral_contract.py scripts/rnn_hypothesis_tests.py scripts/rnn_model_selection.py scripts/rnn_extended_audit.py scripts/spectral_framework.py scripts/criticality_hypotheses.py scripts/psi_model.py scripts/esn_narma10_benchmark.py scripts/ordered_jacobian_diagnostics.py scripts/rnn_jacobian_trace.py scripts/bbp_wigner_diagnostics.py scripts/psi_quantization_audit.py scripts/psi_functional_quantization_audit.py
+        run: python -m py_compile scripts/spectral_contract.py scripts/rnn_hypothesis_tests.py scripts/rnn_model_selection.py scripts/rnn_extended_audit.py scripts/spectral_framework.py scripts/criticality_hypotheses.py scripts/psi_model.py scripts/esn_narma10_benchmark.py scripts/ordered_jacobian_diagnostics.py scripts/rnn_jacobian_trace.py scripts/bbp_wigner_diagnostics.py scripts/psi_quantization_audit.py scripts/psi_functional_quantization_audit.py scripts/factor_interaction_discovery.py scripts/sobol_interaction_benchmark.py scripts/quantization_pairwise_design.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Run multi-factor interaction smoke tests
+        run: |
+          python scripts/factor_interaction_discovery.py --demo --out results/factor_interactions --permutations 49 --bootstrap 50
+          python scripts/sobol_interaction_benchmark.py --kind pair_triple --dimension 4 --max-order 3 --n 4096 --out results/sobol_interactions
+          python scripts/quantization_pairwise_design.py design --units layer0,layer1,layer2 --seeds 0,1 --out results/quant_pair_design.csv
       - name: Run matrix diagnostics
         run: python scripts/rnn_hypothesis_tests.py --out results/diagnostics --n 8 --seeds 0 1 --gains 0.7 1.0 1.3 --strengths 0 0.2 --families normal jordan gaussian
       - name: Run M1-M4 smoke comparison
