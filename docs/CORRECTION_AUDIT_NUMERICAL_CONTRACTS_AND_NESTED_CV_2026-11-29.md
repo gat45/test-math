@@ -1,0 +1,48 @@
+# Correction audit — numerical contracts and model selection
+
+Date: 2026-11-29
+
+## Applied changes
+
+### H(0) and complex matrices
+- Henrici departure is defined as 0 for the zero matrix.
+- The inspected implementations use the conjugate adjoint `W.conj().T`.
+- Complex arrays remain complex through the commutator and SVD paths.
+- Tests cover zero and genuinely complex matrices.
+
+### Resolvent convention
+The common diagnostic is:
+
+`max_theta ||(z I - W)^-1||_2`, with `|z| = (1 + delta) rho(W)`, `delta=0.05`.
+
+This is a finite circular-grid maximum, not an exact pseudospectral boundary or a contour integral. A zero spectral radius has no contour under this convention and now raises `ValueError` in the inspected implementations. The optional explicit-radius override in `spectral_framework.resolvent_peak` remains available for a separately declared contour.
+
+### Matrix identity and repeated alpha rows
+- `matrix_id` identifies W and excludes `alpha_w`, gain and repeated observations.
+- Lyapunov values are computed once per matrix/gain and reused for alpha variants.
+- Model fitting now weights rows inversely by the number of rows for each matrix, so each matrix has equal total weight.
+
+### Nested model selection
+- Outer evaluation remains leave-one-family-out.
+- Ridge is selected by an inner leave-one-family-out loop using only outer-training families.
+- Standardization is fitted inside each inner or outer training split.
+- Added an explicit rho-only baseline.
+- Regression metrics use equal total test weight per matrix.
+- Phi threshold evaluation excludes indeterminate Lyapunov labels and reports balanced accuracy, PR-AUC and prevalence.
+
+### Marginal Lyapunov labels
+- Model-selection rows use a configurable numerical indifference band `[-cutoff,+cutoff]`; rows inside it receive label -1 / `INDETERMINATE`.
+- Criticality repeats report a standard error and use `3*SE` when at least two repeats exist. With one repeat, the label is indeterminate.
+- The fixed numerical band is not described as a confidence interval. A time-block uncertainty estimate is still recommended for single-trajectory campaigns.
+
+## Remaining limits
+
+1. The nested loop is family-grouped. It is not a substitute for an additional independent external dataset.
+2. Phi threshold selection is still a separate train-only LOFO operation; its threshold-selection uncertainty should be nested if it is used as a tuned model rather than a locked historical comparator.
+3. The RNN one-vector Benettin routine estimates only the top exponent. It is not the full QR spectrum implemented by the ESN benchmark.
+4. The reported R01 values remain user-supplied evidence until raw trajectories, configurations, seeds and environment manifests are committed.
+5. The CI workflow must pass on the final commit before software acceptance. CI smoke tests do not establish scientific validity.
+
+## Verification status
+
+Code and tests were updated in separate commits on `main`. Do not mark the corrections scientifically validated until the workflow run, full test output and a reproducible campaign artifact are inspected.
