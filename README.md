@@ -1,48 +1,96 @@
-# test-math — RNN / DMFT / non-normality / BBP audit
+# test-math — RNN, DMFT, non-normalité, pseudospectre, Ψ / Φ et hypothèse BBP
 
-This repository contains an evidence-aware research dossier and reproducible **synthetic falsification harness** for proposed recurrent-network relations.
+Dépôt de recherche avec métrologie spectrale, scripts d'analyse et banc synthétique de réfutation. Les formules prédictives du projet restent des hypothèses tant que les cibles, validations externes et données indépendantes ne les confirment pas.
 
-## Start here
+## Navigation principale
 
-- [Full research report](docs/RNN_DMFT_BBP_AUDIT.md)
-- [Psi predictive-model integration and falsification protocol](docs/PSI_PREDICTIVE_MODEL_INTEGRATION_2026-11-29.md)
-- [Psi implementation](scripts/psi_model.py)
-- [Psi unit tests](tests/test_psi_model.py)
-- [Hypothesis-test script](scripts/rnn_hypothesis_tests.py)
-- [M1–M4 model-selection script](scripts/rnn_model_selection.py)
-- [M1–M4 protocol](docs/M1_M4_MODEL_SELECTION.md)
-- [Extended audit: corrected Lyapunov, M0–M4, LOFO/LODO, grouped bootstrap](scripts/rnn_extended_audit.py)
-- [Full audit of supplied code and provenance questions](docs/EXTENDED_RNN_CODE_AUDIT_2026-11-29.md)
-- [Cross-review, corrections and investigation plan](docs/REVIEW_AND_INVESTIGATION_PLAN_2026-11-29.md)
-- [Consolidated spectral framework](docs/SPECTRAL_FRAMEWORK_CONSOLIDATED.md)
-- [Spectral metrology equations and open questions](docs/SPECTRAL_METROLOGY_EQUATIONS_AND_OPEN_QUESTIONS_2026-11-29.md)
-- [Controlled criticality hypotheses H1–H8](docs/CONTROLLED_CRITICALITY_HYPOTHESES_2026-11-29.md)
-- [Controlled criticality experiment script](scripts/criticality_hypotheses.py)
-- [Controlled criticality unit tests](tests/test_criticality_hypotheses.py)
-- [Spectral framework implementation](scripts/spectral_framework.py)
-- [Spectral framework unit tests](tests/test_spectral_framework.py)
+- **[Registre complet des questions et axes d'investigation](docs/RESEARCH_QUESTIONS_AND_INVESTIGATION_MATRIX_2026-11-29.md)** — 84 questions Q01–Q84, 14 axes transversaux, priorités P0–P3, contrat de données, comparateurs et boucles de vérification.
+- [Rapport scientifique RNN / DMFT / BBP](docs/RNN_DMFT_BBP_AUDIT.md)
+- [Audit du code expérimental fourni](docs/EXTENDED_RNN_CODE_AUDIT_2026-11-29.md)
+- [Plan de revue croisée et investigations](docs/REVIEW_AND_INVESTIGATION_PLAN_2026-11-29.md)
+- [Métrologie spectrale : équations et questions ouvertes](docs/SPECTRAL_METROLOGY_EQUATIONS_AND_OPEN_QUESTIONS_2026-11-29.md)
+- [Cadre spectral consolidé](docs/SPECTRAL_FRAMEWORK_CONSOLIDATED.md)
+- [Hypothèses contrôlées de criticité H1–H8](docs/CONTROLLED_CRITICALITY_HYPOTHESES_2026-11-29.md)
 
-## Run
+## Modèles prédictifs
 
-Requirements: Python 3.10+ and NumPy.
+- [Ψ : intégration, définitions, variantes et protocole de réfutation](docs/PSI_PREDICTIVE_MODEL_INTEGRATION_2026-11-29.md)
+- [Implémentation Ψ](scripts/psi_model.py)
+- [Tests unitaires Ψ](tests/test_psi_model.py)
+- [Sélection M1–M4 et validation de Φ](docs/M1_M4_MODEL_SELECTION.md)
+- [Script de sélection M1–M4](scripts/rnn_model_selection.py)
+- [Audit étendu M0–M4, Lyapunov, LOFO/LODO et bootstrap](scripts/rnn_extended_audit.py)
+
+## Métrologie et expériences
+
+- [Framework spectral](scripts/spectral_framework.py)
+- [Tests du framework spectral](tests/test_spectral_framework.py)
+- [Expériences de criticité contrôlée](scripts/criticality_hypotheses.py)
+- [Tests de criticité](tests/test_criticality_hypotheses.py)
+- [Tests d'hypothèses RNN](scripts/rnn_hypothesis_tests.py)
+- [Workflow CI](.github/workflows/rnn-validation.yml)
+
+## Questions centrales
+
+| Axe | Questions à résoudre |
+|---|---|
+| Spectre | Exactitude de rho, invariances, sensibilité numérique et conditionnement |
+| Non-normalité | H suffit-il ? Relation avec puissances, résolvante et pseudospectre |
+| Rang effectif | PR ou entropique ? Apport indépendant de rho et H |
+| Dynamique | Seuil local, contraction et Lyapunov sont-ils distincts ? |
+| DMFT | Quelles hypothèses d'ensemble et de limite N→∞ s'appliquent ? |
+| Ψ | La loi améliore-t-elle les baselines sur matrices non vues ? |
+| BBP | Quelle cible, quel bulk, quel spike et quel modèle nul ? |
+| Φ | Le seuil 0.773 et lambda=-0.07 se transfèrent-ils hors échantillon ? |
+| Statistiques | Fuite, nested CV, bootstrap groupé, puissance, multiplicité et calibration |
+| Généralisation | Matrices normales, Jordan, gaussiennes, creuses, faible rang, blocs et données réelles |
+| ESN | Les descripteurs améliorent-ils mémoire, prédiction et robustesse à coût égal ? |
+| Reproductibilité | Seeds, manifestes, versions, artefacts et résultats négatifs |
+
+Le registre complet détaille les 84 questions, les expériences, critères de réfutation et livrables.
+
+## Démarrage
+
+Python 3.10+ et NumPy :
 
     python -m pip install -r requirements.txt
+    python -m py_compile scripts/*.py
     python -m unittest discover -s tests -v
+
+Campagne synthétique :
+
     python scripts/rnn_extended_audit.py --out results/extended_audit
+
+Validation de Ψ sur les deux cibles proxy :
+
     python scripts/psi_model.py --dataset results/extended_audit/dataset.csv --target resolvent_peak_grid --out results/psi_resolvent
     python scripts/psi_model.py --dataset results/extended_audit/dataset.csv --target Gmax --out results/psi_transient
 
-The Psi script fits A, gamma and beta on training folds only. It reports both fitted coefficients and the historical locked values A=2.099, gamma=0.650, beta=0.800. Validation is grouped by matrix identity (LOFO/LODO).
+## Définitions et précautions
 
-## Interpretation
+Pour x_(t+1)=tanh(g W x_t) :
 
-- Local stability of the origin: exactly g_c = 1/rho(W), from J(0)=gW.
-- Nonlinear Lyapunov transition: measured separately along the nonlinear trajectory. It can be unresolved on the chosen gain grid.
-- Transient amplification: measured as max ||(gW)^k||_2, including k=0.
-- Psi uses Z=alpha_w*rho(W)*H(W) and the participation-ratio effective rank.
-- Current Psi targets are resolvent_peak_grid and Gmax. These are synthetic proxies, not the undefined BBP_obs outlier statistic.
-- Normal matrices have H=0 and Z=0; they are outside the positive-domain log fit and are not given a pseudocount.
-- Resolvent contour values are diagnostics, not exact Kreiss constants.
-- Synthetic outputs do not validate previously reported R²≈0.997, 99.2% accuracy, Φc≈0.773, factor-five separation, or 5–10% transient growth without original data and manifests.
+- Stabilité locale de l'origine : g_local=1/rho(W), si rho(W)>0.
+- Contraction globale suffisante : ||gW||_2<1.
+- Lyapunov : calcul tangent le long de la trajectoire non linéaire.
+- Amplification transitoire : max pour 0≤k≤K de ||(gW)^k||_2.
+- Z=alpha_w rho(W) H(W).
+- r_eff principal : rang de participation des valeurs singulières.
+- Ψ=A Z^gamma exp(-beta/r_eff).
 
-No synthetic output is evidence of empirical validity on biological, industrial, or real-world data.
+Les seuils local, contractant et Lyapunov ne sont pas interchangeables. Gmax et resolvent_peak_grid sont des cibles proxy synthétiques, pas une statistique BBP. H=0 donne Z=0 et ne doit pas être masqué par un pseudocount arbitraire.
+
+Les paramètres historiques A=2.099, gamma=0.650, beta=0.800, lambda=-0.07, Phi_c=0.773, R²≈0.997 et précision 99,2 % sont des revendications à reproduire. Ils ne sont pas présentés comme des résultats validés.
+
+## Règles de validation
+
+1. Définir la cible indépendamment des prédicteurs.
+2. Garder toutes les observations d'un matrix_id dans le même fold.
+3. Ajuster normalisation, hyperparamètres et coefficients sur train uniquement.
+4. Comparer aux baselines et faire des ablations.
+5. Effectuer LOFO et LODO.
+6. Rapporter intervalles de confiance, tailles d'effet et résultats négatifs.
+7. Reproduire sur des données indépendantes.
+8. Distinguer smoke test CI et validation scientifique.
+
+Un R² élevé sur train ou un workflow CI réussi ne valide pas une loi scientifique.
