@@ -63,6 +63,10 @@ class CriticalityHypothesisTests(unittest.TestCase):
         self.assertTrue(np.isfinite(value))
         self.assertGreater(radius,spectral_radius(w))
 
+    def test_zero_radius_resolvent_is_explicitly_undefined(self):
+        with self.assertRaises(ValueError):
+            resolvent_contour(np.zeros((3,3)))
+
 
 if __name__=="__main__":
     unittest.main()
