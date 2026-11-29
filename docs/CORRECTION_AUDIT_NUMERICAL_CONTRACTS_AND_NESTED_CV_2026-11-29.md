@@ -8,6 +8,7 @@ Date: 2026-11-29
 - Henrici departure is defined as 0 for the zero matrix.
 - The inspected implementations use the conjugate adjoint `W.conj().T`.
 - Complex arrays remain complex through the commutator and SVD paths.
+- ESN radius normalization no longer casts to float; the ESN Henrici metric uses the conjugate adjoint; driven states and ridge least squares preserve complex dtype.
 - Tests cover zero and genuinely complex matrices.
 
 ### Resolvent convention
@@ -30,6 +31,12 @@ This is a finite circular-grid maximum, not an exact pseudospectral boundary or 
 - Regression metrics use equal total test weight per matrix.
 - Phi threshold evaluation excludes indeterminate Lyapunov labels and reports balanced accuracy, PR-AUC and prevalence.
 
+### Ordered Jacobian products (R01 disposition)
+- The one-step singular-vector alignment R01 is no longer treated as a chaos predictor.
+- Added `scripts/ordered_jacobian_diagnostics.py` to compute stable `h_L=log(||J[t+L-1]...J[t]||_2)/L`.
+- The diagnostic compares the true temporal order with random permutations of the exact same Jacobians in each window.
+- This is a diagnostic of order sensitivity, not a causal proof or a claim of novelty.
+
 ### Marginal Lyapunov labels
 - Model-selection rows use a configurable numerical indifference band `[-cutoff,+cutoff]`; rows inside it receive label -1 / `INDETERMINATE`.
 - Criticality repeats report a standard error and use `3*SE` when at least two repeats exist. With one repeat, the label is indeterminate.
@@ -46,3 +53,14 @@ This is a finite circular-grid maximum, not an exact pseudospectral boundary or 
 ## Verification status
 
 Code and tests were updated in separate commits on `main`. Do not mark the corrections scientifically validated until the workflow run, full test output and a reproducible campaign artifact are inspected.
+
+
+## Added research tool
+
+`scripts/ordered_jacobian_diagnostics.py` accepts an NPZ file with a `jacobians` array of shape (T,N,N). Example:
+
+```bash
+python scripts/ordered_jacobian_diagnostics.py --input jacobians.npz --window-length 2 4 8 16 --permutations 500
+```
+
+It exports per-window ordered growth, permutation mean/std, ordered-minus-null difference and percentile rank. The products are rescaled after each multiplication to avoid overflow while retaining the exact logarithmic norm.
