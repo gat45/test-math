@@ -179,37 +179,52 @@ def run_cv(rows, groups, axis, ridge):
     return fold_metrics, predictions, thresholds
 
 def grouped_bootstrap(predictions, reps, seed):
-    """Paired bootstrap over matrix_id clusters, not individual gain rows."""
-    by_model = {}
-    for p in predictions:
-        by_model.setdefault((p["axis"], p["model"]), []).append(p)
+    """Paired bootstrap over the same matrix_id clusters for every model."""
     output = []
     rng = np.random.default_rng(seed)
     for axis in sorted({p["axis"] for p in predictions}):
-        models = sorted({p["model"] for p in predictions if p["axis"] == axis})
-        # Bootstrap each model on its own complete out-of-fold cluster set.
-        model_errors = {}
+        axis_rows = [p for p in predictions if p["axis"] == axis]
+        models = sorted({p["model"] for p in axis_rows})
+        # Use the intersection of observation IDs. This makes model deltas paired.
+        maps = {m: {p["obs_id"]: p for p in axis_rows if p["model"] == m}
+                for m in models}
+        common = set.intersection(*(set(maps[m]) for m in models)) if models else set()
+        if len(common) < 3:
+            continue
+        clusters = {}
+        for obs_id in common:
+            row = maps["M0"][obs_id]
+            clusters.setdefault(row["matrix_id"], []).append(obs_id)
+        ids = sorted(clusters)
+        if len(ids) < 2:
+            continue
+        samples = {m: [] for m in models}
+        deltas = {m: [] for m in models if m != "M0"}
+        for _ in range(reps):
+            chosen = rng.choice(ids, size=len(ids), replace=True)
+            selected = [obs_id for cid in chosen for obs_id in clusters[cid]]
+            mse = {}
+            for model in models:
+                mse[model] = float(np.mean([
+                    (maps[model][oid]["y_true"] - maps[model][oid]["y_pred"]) ** 2
+                    for oid in selected
+                ]))
+                samples[model].append(mse[model])
+            for model in deltas:
+                deltas[model].append(mse[model] - mse["M0"])
         for model in models:
-            items = [p for p in predictions if p["axis"] == axis and p["model"] == model]
-            clusters = {}
-            for item in items:
-                clusters.setdefault(item["matrix_id"], []).append(item)
-            ids = sorted(clusters)
-            if len(ids) < 2:
-                continue
-            estimates = []
-            for _ in range(reps):
-                chosen = rng.choice(ids, size=len(ids), replace=True)
-                sample = [r for cid in chosen for r in clusters[cid]]
-                estimates.append(float(np.mean([(r["y_true"]-r["y_pred"])**2 for r in sample])))
-            model_errors[model] = (float(np.mean(estimates)),
-                                   float(np.quantile(estimates, .025)),
-                                   float(np.quantile(estimates, .975)))
-        base = model_errors.get("M0")
-        for model, (mean, lo, hi) in model_errors.items():
-            output.append({"axis": axis, "model": model, "bootstrap_mse": mean,
-                           "ci95_low": lo, "ci95_high": hi,
-                           "delta_mse_vs_M0": mean-base[0] if base else None})
+            values = np.asarray(samples[model])
+            delta_values = np.asarray(deltas[model]) if model != "M0" else None
+            output.append({
+                "axis": axis, "model": model, "common_observations": len(common),
+                "bootstrap_clusters": len(ids),
+                "bootstrap_mse": float(values.mean()),
+                "ci95_low": float(np.quantile(values, .025)),
+                "ci95_high": float(np.quantile(values, .975)),
+                "delta_mse_vs_M0": float(delta_values.mean()) if delta_values is not None else 0.0,
+                "delta_ci95_low": float(np.quantile(delta_values, .025)) if delta_values is not None else 0.0,
+                "delta_ci95_high": float(np.quantile(delta_values, .975)) if delta_values is not None else 0.0
+            })
     return output
 
 def main():
