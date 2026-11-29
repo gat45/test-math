@@ -6,8 +6,8 @@ This repository contains an evidence-aware research dossier and reproducible **s
 
 - [Full research report](docs/RNN_DMFT_BBP_AUDIT.md)
 - [Hypothesis-test script](scripts/rnn_hypothesis_tests.py)
-- [Test protocol and interpretation](docs/RNN_DMFT_BBP_AUDIT.md#8-experimental-protocol)
-- [Sources](docs/RNN_DMFT_BBP_AUDIT.md#11-literature-and-source-register)
+- [Test protocol and interpretation](docs/RNN_DMFT_BBP_AUDIT.md#8-protocole-expérimental)
+- [Sources](docs/RNN_DMFT_BBP_AUDIT.md#11-littérature-et-sources)
 
 ## Run
 
