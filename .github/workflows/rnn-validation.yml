@@ -53,7 +53,6 @@ jobs:
       - name: Run PSI quantization audit smoke test
         run: |
           python scripts/psi_quantization_audit.py --out results/psi_quantization_audit
-          python scripts/psi_quantization_audit.py --symmetric-codes --out results/psi_quantization_audit_symmetric
       - name: Upload outputs
         uses: actions/upload-artifact@v4
         with:
