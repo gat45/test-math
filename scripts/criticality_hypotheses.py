@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import Iterable
 import numpy as np
 
+from spectral_contract import (spectral_radius as _spectral_radius, henrici as _henrici, participation_rank as _participation_rank, transient_gain as _transient_gain, resolvent_peak as _resolvent_peak, benettin as _benettin)
+
 
 def _square(w):
     w = np.asarray(w)
@@ -22,10 +24,7 @@ def _square(w):
 
 
 def spectral_radius(w):
-    w = _square(w)
-    vals = np.linalg.eigvals(w)
-    return float(np.max(np.abs(vals))) if vals.size else 0.0
-
+    return _spectral_radius(w)
 
 def local_origin_threshold(w):
     rho = spectral_radius(w)
@@ -33,84 +32,20 @@ def local_origin_threshold(w):
 
 
 def henrici_measure(w):
-    w = _square(w)
-    adj = w.conj().T
-    denom = float(np.linalg.norm(w, "fro") ** 2)
-    if denom == 0.0:
-        return 0.0
-    return float(np.linalg.norm(adj @ w - w @ adj, "fro") / denom)
-
+    return _henrici(w)
 
 def participation_rank(w):
-    s = np.linalg.svd(_square(w), compute_uv=False)
-    q = s * s
-    den = float(q @ q)
-    return float((q.sum() ** 2) / den) if den > 0 else 0.0
-
+    return _participation_rank(w)
 
 def transient_gain(w, gain=1.0, horizon=50):
-    """max_{0<=k<=horizon} ||(gain W)^k||_2; includes k=0."""
-    w = _square(w)
-    if horizon < 0 or not np.isfinite(gain):
-        raise ValueError("Invalid horizon or gain")
-    a = gain * w
-    p = np.eye(w.shape[0], dtype=np.result_type(w, float))
-    best, best_k = 1.0, 0
-    for k in range(1, horizon + 1):
-        p = a @ p
-        value = float(np.linalg.svd(p, compute_uv=False)[0])
-        if value > best:
-            best, best_k = value, k
-    return best, best_k
-
+    return _transient_gain(float(gain)*np.asarray(w), horizon=horizon)
 
 def resolvent_contour(w, margin=0.05, points=64):
-    """Max 2-norm resolvent on |z|=(1+margin)*rho; circular-grid diagnostic."""
-    w = _square(w)
-    if margin <= 0 or points < 8:
-        raise ValueError("margin must be positive and points >= 8")
-    rho = spectral_radius(w)
-    if rho == 0.0:
-        # The zero-radius contour passes through z=0 in the spectrum.
-        return float("inf"), 0.0
-    radius = (1.0 + margin) * rho
-    eye = np.eye(w.shape[0], dtype=complex)
-    peak = 0.0
-    for theta in np.linspace(0.0, 2.0*np.pi, points, endpoint=False):
-        z = radius * np.exp(1j*theta)
-        smallest = float(np.linalg.svd(z*eye-w, compute_uv=False)[-1])
-        if smallest <= np.finfo(float).tiny:
-            return float("inf"), float(radius)
-        peak = max(peak, 1.0/smallest)
-    return float(peak), float(radius)
-
+    rho = _spectral_radius(w)
+    return _resolvent_peak(w, points=points, margin=margin), (1.0+margin)*rho
 
 def tangent_lyapunov(w, gain, seed=0, steps=2000, burn=500, x_scale=0.05):
-    """Benettin exponent using J_t=diag(1-x[t+1]^2) @ (gain W)."""
-    w = _square(w)
-    if steps < 2 or burn < 0 or burn >= steps:
-        raise ValueError("Require steps>=2 and 0<=burn<steps")
-    if x_scale <= 0 or not np.isfinite(gain):
-        raise ValueError("x_scale must be positive and gain finite")
-    rng = np.random.default_rng(seed)
-    n = w.shape[0]
-    x = rng.normal(0.0, x_scale, size=n)
-    v = rng.normal(size=n)
-    v /= max(float(np.linalg.norm(v)), np.finfo(float).tiny)
-    total, count = 0.0, 0
-    for t in range(steps):
-        x_next = np.tanh(gain * (w @ x))
-        jv = (1.0 - x_next*x_next) * (gain * (w @ v))
-        norm = float(np.linalg.norm(jv))
-        if not np.isfinite(norm) or norm <= np.finfo(float).tiny:
-            return float("-inf")
-        v = jv / norm
-        x = x_next
-        if t >= burn:
-            total += math.log(norm)
-            count += 1
-    return total / count if count else float("nan")
-
+    return float(_benettin(w, gain, seed=seed, steps=steps, burn=burn, x_scale=x_scale, blocks=8)["lam"])
 
 def make_matrix_pair(n, rho_target, seed, shear):
     """Normal and triangular matrices with identical diagonal eigenvalues."""
