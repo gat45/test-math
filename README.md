@@ -10,6 +10,7 @@ This repository contains an evidence-aware research dossier and reproducible **s
 - [M1–M4 protocol](docs/M1_M4_MODEL_SELECTION.md)
 - [Extended audit: corrected Lyapunov, M0–M4, LOFO/LODO, grouped bootstrap](scripts/rnn_extended_audit.py)
 - [Full audit of supplied code and provenance questions](docs/EXTENDED_RNN_CODE_AUDIT_2026-11-29.md)
+- [Cross-review, corrections and investigation plan](docs/REVIEW_AND_INVESTIGATION_PLAN_2026-11-29.md)
 - [Test protocol and interpretation](docs/RNN_DMFT_BBP_AUDIT.md#8-protocole-expérimental)
 - [Sources](docs/RNN_DMFT_BBP_AUDIT.md#11-littérature-et-sources)
 
