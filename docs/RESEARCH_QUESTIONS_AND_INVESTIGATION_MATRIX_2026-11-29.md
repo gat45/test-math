@@ -341,3 +341,12 @@ Le spectre complet doit être conservé. Ne jamais archiver seulement lambda_max
 - Q101 — Données externes : les conclusions persistent-elles sur matrices et tâches réelles, avec manifeste et splits reproductibles ?
 
 Ces questions sont un programme de recherche. Leur présence dans le registre ne signifie pas que les expériences sont exécutées.
+
+
+### K. Produits ordonnés de Jacobiennes et réinjection (Q102–Q104)
+
+- Q102 — Croissance ordonnée : les produits temporels de Jacobiennes (J_{t+L-1}\cdots J_t) prédisent-ils les régimes dynamiques mieux que les statistiques à un pas ?
+- Q103 — Réordonnancement : à Jacobiennes identiques, l'ordre temporel réel produit-il une croissance différente de permutations aléatoires, de l'ordre inverse et de contrôles par blocs ?
+- Q104 — Transfert : les effets de réordonnancement se transfèrent-ils entre familles de matrices, dimensions et régimes pilotés/autonomes ?
+
+Statut initial Q102–Q104 : INCONNU / NON TESTÉ. Le diagnostic de produits ordonnés est implémenté, mais aucune campagne avec Jacobiennes réelles du projet n'est validée.
