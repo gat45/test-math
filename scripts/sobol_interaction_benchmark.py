@@ -37,7 +37,7 @@ def sobol_indices(model,dimension,n=4096,seed=123,max_order=3):
             interactions.append({"subset":list(subset),"order":order,"closed_index":closed,"pure_index":value})
     return {"variance":var,"first_order":first,"total_order":total,"interactions":interactions,
       "estimators":{"closed":"mean(f(B)*(f(A_B_subset)-f(A)))/Var(Y)",
-      "total":"mean((f(A)-f(A_Bi))^2)/(2*Var(Y)","pure":"closed_subset - sum(pure_proper_subsets)"},
+      "total":"mean((f(A)-f(A_Bi))^2)/(2*Var(Y))","pure":"closed_subset - sum(pure_proper_subsets)"},
       "assumption":"independent uniform inputs; deterministic response function",
       "warning":"Sobol decomposition assumes independent factors; correlated empirical columns require a different design"}
 
