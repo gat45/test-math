@@ -350,3 +350,28 @@ Ces questions sont un programme de recherche. Leur présence dans le registre ne
 - Q104 — Transfert : les effets de réordonnancement se transfèrent-ils entre familles de matrices, dimensions et régimes pilotés/autonomes ?
 
 Statut initial Q102–Q104 : INCONNU / NON TESTÉ. Le diagnostic de produits ordonnés est implémenté, mais aucune campagne avec Jacobiennes réelles du projet n'est validée.
+
+## 5.1 Audit complémentaire — PSI_Q et quantification des poids (2026-11-29)
+
+Voir [rapport détaillé](PSI_QUANTIZATION_AUDIT_2026-11-29.md) et [script déterministe](../scripts/psi_quantization_audit.py).
+
+Résultats rapportés par l'utilisateur sur 84 matrices synthétiques, non reproduits indépendamment lors de l'intégration :
+- Spearman(PSI_Q, E4) = -0.1924 ; Spearman(Z, E4) = -0.1982.
+- Spearman(PSI_Q, Z) = +0.996701.
+- Spearman(E4, E8) = +0.985058.
+- Pearson(CREST, E4) = -0.297642.
+
+Décision : l'apport marginal de r_eff dans PSI_Q n'est pas démontré. PSI_Q n'est pas validé comme prédicteur de l'erreur de reconstruction des poids. CREST reste non validé. Aucune conclusion fonctionnelle LLM n'est permise.
+
+Corrections méthodologiques du script versionné :
+- seeds entiers stables au lieu de hash(kind) ;
+- matrices orthogonales rectangulaires construites avec lignes ou colonnes orthonormales ;
+- modes INT4 asymétrique historique et symétrique explicitement séparés.
+
+Investigations suivantes :
+1. ablation conditionnelle PSI_Q contre Z et r_eff, avec validation leave-one-family-out ;
+2. bootstrap groupé par matrice ;
+3. erreur fonctionnelle sur activations ;
+4. KL logits, perplexité et qualité de tâche sur Transformer réel, par tenseur et couche.
+
+Ne pas confondre erreur des poids et sensibilité fonctionnelle. Les chiffres initiaux restent étiquetés RAPPORTÉS, pas REPRODUITS.
