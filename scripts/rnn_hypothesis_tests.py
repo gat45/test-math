@@ -11,69 +11,25 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Tuple
 import numpy as np
 
+from spectral_contract import (spectral_radius as _spectral_radius, henrici as _henrici, participation_rank as _participation_rank, entropy_rank as _entropy_rank, resolvent_peak as _resolvent_peak, transient_gain as _transient_gain, benettin as _benettin)
+
 def spectral_radius(w: np.ndarray) -> float:
-    vals = np.linalg.eigvals(w)
-    return float(np.max(np.abs(vals))) if vals.size else 0.0
+    return _spectral_radius(w)
 
 def nonnormality_h(w: np.ndarray) -> float:
-    w = np.asarray(w)
-    adj = w.conj().T
-    denom = float(np.linalg.norm(w, "fro") ** 2)
-    if denom == 0.0:
-        return 0.0
-    return float(np.linalg.norm(adj @ w - w @ adj, "fro") / denom)
+    return _henrici(w)
 
 def participation_rank(w: np.ndarray) -> float:
-    s = np.linalg.svd(w, compute_uv=False)
-    q = s * s
-    den = float(np.sum(q * q))
-    return float((np.sum(q) ** 2) / den) if den > 0 else 0.0
+    return _participation_rank(w)
 
 def entropy_rank(w: np.ndarray) -> float:
-    s = np.linalg.svd(w, compute_uv=False)
-    total = float(np.sum(s))
-    if total == 0.0: return 0.0
-    p = s / total
-    p = p[p > 0]
-    return float(np.exp(-np.sum(p * np.log(p))))
+    return _entropy_rank(w)
 
 def transient_gain(w: np.ndarray, horizon: int = 30) -> Tuple[float, int]:
-    p = np.eye(w.shape[0]); best, best_k = 1.0, 0
-    for k in range(1, horizon + 1):
-        p = w @ p
-        gain = float(np.linalg.svd(p, compute_uv=False)[0])
-        if gain > best: best, best_k = gain, k
-    return best, best_k
+    return _transient_gain(w, horizon=horizon)
 
-def resolvent_peak(w: np.ndarray, points: int = 48, radius: float | None = None,
-                   margin: float = 0.05) -> float:
-    """max ||(zI-W)^-1||_2 on |z|=(1+margin)*rho(W), using a circular grid.
-
-    The zero-radius case is undefined for this contour and raises ValueError.
-    All project modules use this same convention and the spectral 2-norm.
-    """
-    w = np.asarray(w)
-    if w.ndim != 2 or w.shape[0] != w.shape[1]:
-        raise ValueError("W must be square")
-    if points < 8 or margin <= 0:
-        raise ValueError("points must be >=8 and margin must be positive")
-    rho = spectral_radius(w)
-    if radius is None:
-        if rho <= 0:
-            # The zero-radius contour passes through the spectrum at z=0.
-            return float("inf")
-        radius = (1.0 + margin) * rho
-    if radius <= 0:
-        raise ValueError("Contour radius must be positive")
-    eye = np.eye(w.shape[0], dtype=complex)
-    peak = 0.0
-    for theta in np.linspace(0.0, 2*np.pi, points, endpoint=False):
-        z = radius * np.exp(1j*theta)
-        smallest = float(np.linalg.svd(z*eye-w, compute_uv=False)[-1])
-        if smallest <= np.finfo(float).tiny:
-            return float("inf")
-        peak = max(peak, 1.0/smallest)
-    return float(peak)
+def resolvent_peak(w: np.ndarray, points: int = 48, radius: float | None = None, margin: float = 0.05) -> float:
+    return _resolvent_peak(w, points=points, radius=radius, margin=margin)
 
 def make_matrix(kind: str, n: int, rho_target: float, seed: int,
                 strength: float = 0.0) -> np.ndarray:
@@ -100,21 +56,8 @@ def make_matrix(kind: str, n: int, rho_target: float, seed: int,
     r = spectral_radius(w)
     return w*(rho_target/r) if r > 0 else w
 
-def top_lyapunov_rnn(w: np.ndarray, gain: float, seed: int,
-                     steps: int = 1400, burn: int = 350) -> float:
-    """One-vector Benettin estimate along x[t+1]=tanh(g W x[t])."""
-    rng = np.random.default_rng(seed); n = w.shape[0]
-    x = rng.normal(0.0, 0.05, size=n)
-    v = rng.normal(size=n); v /= np.linalg.norm(v)
-    logs = []
-    for t in range(steps):
-        x = np.tanh(gain*(w@x))
-        jv = (1.0-x*x)*(gain*(w@v))
-        norm = float(np.linalg.norm(jv))
-        if not np.isfinite(norm) or norm <= 1e-300: return float("-inf")
-        v = jv/norm
-        if t >= burn: logs.append(math.log(norm))
-    return float(np.mean(logs)) if logs else float("nan")
+def top_lyapunov_rnn(w: np.ndarray, gain: float, seed: int, steps: int = 1400, burn: int = 350) -> float:
+    return float(_benettin(w, gain, seed=seed, steps=steps, burn=burn, blocks=8)["lam"])
 
 def measure(kind: str, n: int, seed: int, strength: float,
             rho_target: float, alpha_w: float, gains: Iterable[float]) -> List[Dict]:
