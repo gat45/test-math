@@ -39,6 +39,10 @@ class SobolTests(unittest.TestCase):
         self.assertTrue(all(abs(v["pure_index"])<.08 for v in r["interactions"]))
     def test_zero_variance_is_flagged(self):
         self.assertIn("warning",sobol_indices(lambda x:response(x,"null"),3,n=100,seed=1))
+    def test_invalid_sample_count_rejected(self):
+        with self.assertRaises(ValueError): sobol_indices(lambda x:response(x,"additive"),3,n=1)
+    def test_pair_triple_requires_four_factors(self):
+        with self.assertRaises(ValueError): response(np.zeros((10,3)),"pair_triple")
 
 class QuantizationPairTests(unittest.TestCase):
     def test_factorial_design_and_interaction(self):
@@ -50,5 +54,13 @@ class QuantizationPairTests(unittest.TestCase):
     def test_incomplete_factorial_block_rejected(self):
         rows=generate_design(["L0","L1"],seeds=[0])
         with self.assertRaises(ValueError): analyse_design(rows[:-1])
+    def test_empty_seed_list_rejected(self):
+        with self.assertRaises(ValueError): generate_design(["L0","L1"],seeds=[])
+    def test_single_replicate_has_no_bootstrap_ci(self):
+        rows=generate_design(["L0","L1"],seeds=[0])
+        for row in rows:
+            a,b=int(row["a_level"]),int(row["b_level"]); row["metric"]=str(a*b)
+        result=analyse_design(rows)
+        self.assertIsNone(result["results"][0]["bootstrap_ci95"])
 
 if __name__=="__main__": unittest.main()
