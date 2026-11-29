@@ -149,8 +149,10 @@ def _inner_grouped_ridge_score(rows, features, ridge):
         yt=np.asarray([r["lyapunov"] for r in tr])[mt]
         yv=np.asarray([r["lyapunov"] for r in va])[mv]
         weights=_matrix_balanced_weights(np.asarray(tr,dtype=object)[mt].tolist())
+        validation_rows=np.asarray(va,dtype=object)[mv].tolist()
+        validation_weights=_matrix_balanced_weights(validation_rows)
         model=fit_ridge(xt[mt],yt,ridge,weights)
-        scores.append(regression_metrics(yv,predict_ridge(model,xv[mv]))["mse"])
+        scores.append(regression_metrics(yv,predict_ridge(model,xv[mv]),validation_weights)["mse"])
     return float(np.mean(scores)) if scores else float("inf")
 
 def run_models(rows,families,ridge_grid=(1e-6,1e-4,1e-2,1.0)):
