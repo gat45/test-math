@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Compare M1-M4 against an independently measured RNN Lyapunov target.
+"""Compare M1-M4 against a finite-time Lyapunov target on synthetic RNNs.
 
-Synthetic-only research harness. Uses generator-family holdout (LOFO).
-All feature scaling and model fitting use training families only.
-The Phi classification threshold is selected on training families only.
-Dependencies: numpy. No BBP statistic is invented.
+Leave-one-generator-family-out evaluation. All preprocessing and Phi-threshold
+selection use training families only. Synthetic results are not empirical proof.
+Dependencies: numpy. BBP_obs is deliberately not fabricated.
 """
 from __future__ import annotations
 import argparse, csv, json, math
@@ -31,7 +30,7 @@ def fit_ridge(x, y, ridge=1e-6):
     xa=np.column_stack([np.ones(len(xs)),xs])
     penalty=np.eye(xa.shape[1])*ridge; penalty[0,0]=0
     beta=np.linalg.solve(xa.T@xa+penalty,xa.T@y)
-    return (mu,sd,beta)
+    return mu,sd,beta
 
 def predict_ridge(model,x):
     mu,sd,beta=model
@@ -40,63 +39,55 @@ def predict_ridge(model,x):
 def regression_metrics(y,p):
     mse=float(np.mean((y-p)**2))
     denom=float(np.sum((y-y.mean())**2))
-    r2=1.0-float(np.sum((y-p)**2))/denom if denom>1e-15 else float("nan")
-    mae=float(np.mean(np.abs(y-p)))
-    return {"mse":mse,"mae":mae,"r2":r2}
+    return {"mse":mse,"mae":float(np.mean(np.abs(y-p))),
+            "r2":1.0-float(np.sum((y-p)**2))/denom if denom>1e-15 else float("nan")}
 
 def balanced_accuracy(y,p):
     y=np.asarray(y,dtype=int); p=np.asarray(p,dtype=int)
-    vals=[]
-    for cls in (0,1):
-        m=y==cls
-        if np.any(m): vals.append(float(np.mean(p[m]==cls)))
-    return float(np.mean(vals)) if vals else float("nan")
+    recalls=[float(np.mean(p[y==c]==c)) for c in (0,1) if np.any(y==c)]
+    return float(np.mean(recalls)) if recalls else float("nan")
 
 def select_phi_threshold(phi, labels):
-    # Train-only search. Midpoints between unique values; optimize balanced accuracy.
-    finite=np.isfinite(phi)
-    phi=np.asarray(phi)[finite]; labels=np.asarray(labels)[finite]
+    finite=np.isfinite(phi); phi=np.asarray(phi)[finite]; labels=np.asarray(labels)[finite]
     if len(phi)<4 or len(np.unique(labels))<2: return float("nan")
-    u=np.unique(phi)
-    candidates=np.r_[-np.inf,(u[:-1]+u[1:])/2,np.inf]
+    u=np.unique(phi); candidates=np.r_[-np.inf,(u[:-1]+u[1:])/2,np.inf]
     scores=[balanced_accuracy(labels,(phi>t).astype(int)) for t in candidates]
-    best=max(range(len(scores)),key=lambda i:(scores[i],-abs(candidates[i]) if np.isfinite(candidates[i]) else -np.inf))
+    best=max(range(len(scores)),key=lambda i:scores[i])
     return float(candidates[best])
 
-def make_dataset(args):
+def make_dataset(a):
     rows=[]
-    for family in args.families:
-      for n in args.n:
-       strengths=args.strengths if family=="jordan" else [0.0]
+    for family in a.families:
+      for n in a.n:
+       strengths=a.strengths if family=="jordan" else [0.0]
        for strength in strengths:
-        for seed in args.seeds:
-         for rho_target in args.rhos:
-          for alpha_value in args.alphas:
-           w=make_matrix(family,n,rho_target,seed,strength)
-           rho=spectral_radius(w); h=nonnormality_h(w)
-           args.alpha_w=alpha_value
-         rpr=participation_rank(w); rent=entropy_rank(w)
-           z=args.alpha_w*rho*h if np.isfinite(h) else float("nan")
-         alpha_rho=args.alpha_w*rho
-           phi=(math.log(z)-args.lambda_phi*math.log(rpr)) if z>0 and rpr>0 else float("nan")
-           gmax,_=transient_gain(w,min(args.horizon,max(5,n)))
-           rsv=resolvent_peak(w,points=args.resolvent_points)
-           matrix_id=f"{family}|N{n}|s{seed}|j{strength:g}|rho{rho:.4g}|a{args.alpha_w:.4g}"
-           for g in args.gains:
-            lyap=top_lyapunov_rnn(w,g,seed+args.lyapunov_seed_offset,
-                                  steps=args.steps,burn=args.burn)
+        for seed in a.seeds:
+         for rho_target in a.rhos:
+          w=make_matrix(family,n,rho_target,seed,strength)
+          rho=spectral_radius(w); h=nonnormality_h(w)
+          rpr=participation_rank(w); rent=entropy_rank(w)
+          gmax,_=transient_gain(w,min(a.horizon,max(5,n)))
+          rsv=resolvent_peak(w,points=a.resolvent_points)
+          for alpha_value in a.alphas:
+           z=alpha_value*rho*h if np.isfinite(h) else float("nan")
+           alpha_rho=alpha_value*rho
+           phi=math.log(z)-a.lambda_phi*math.log(rpr) if z>0 and rpr>0 else float("nan")
+           matrix_id=f"{family}|N{n}|s{seed}|j{strength:g}|rho{rho:.4g}|a{alpha_value:.4g}"
+           for g in a.gains:
+            lyap=top_lyapunov_rnn(w,g,seed+a.lyapunov_seed_offset,
+                                  steps=a.steps,burn=a.burn)
             if not np.isfinite(lyap): continue
             rows.append({
-            "matrix_id":matrix_id,"family":family,"n":n,"seed":seed,
-            "strength":strength,"g":g,"rho":rho,"H":h,
-            "alpha_w":args.alpha_w,"r_eff":rpr,"r_entropy":rent,
-            "Z":z,"alpha_rho":alpha_rho,"Phi":phi,
-            "Gmax":gmax,"resolvent_peak":rsv,"lyapunov":lyap,
-            "chaos_label":int(lyap>args.lyapunov_cutoff)
-          })
+              "matrix_id":matrix_id,"family":family,"n":n,"seed":seed,
+              "strength":strength,"g":g,"rho":rho,"H":h,
+              "alpha_w":alpha_value,"r_eff":rpr,"r_entropy":rent,
+              "Z":z,"alpha_rho":alpha_rho,"Phi":phi,
+              "Gmax":gmax,"resolvent_peak":rsv,"lyapunov":lyap,
+              "chaos_label":int(lyap>a.lyapunov_cutoff)
+            })
     return rows
 
-def run_models(rows, families):
+def run_models(rows,families):
     results=[]; predictions=[]
     for held in families:
       train=[r for r in rows if r["family"]!=held]
@@ -106,41 +97,37 @@ def run_models(rows, families):
       yte=np.array([r["lyapunov"] for r in test])
       for model_name,features in MODEL_FEATURES.items():
        xtr=design(train,features); xte=design(test,features)
-       # Rows with invalid log-derived features are excluded consistently per model.
        mtr=np.all(np.isfinite(xtr),axis=1); mte=np.all(np.isfinite(xte),axis=1)
        if mtr.sum()<10 or mte.sum()<3: continue
        model=fit_ridge(xtr[mtr],ytr[mtr])
        pred=predict_ridge(model,xte[mte])
-       met=regression_metrics(yte[mte],pred)
        results.append({"held_out_family":held,"model":model_name,
-                       "train_rows":int(mtr.sum()),"test_rows":int(mte.sum()),**met})
+                       "train_rows":int(mtr.sum()),"test_rows":int(mte.sum()),
+                       **regression_metrics(yte[mte],pred)})
        for r,p in zip(np.asarray(test,dtype=object)[mte],pred):
         predictions.append({"held_out_family":held,"model":model_name,
-                            "matrix_id":r["matrix_id"],"family":r["family"],
-                            "n":r["n"],"g":r["g"],"y_true":r["lyapunov"],
-                            "y_pred":float(p)})
+          "matrix_id":r["matrix_id"],"family":r["family"],"n":r["n"],
+          "g":r["g"],"y_true":r["lyapunov"],"y_pred":float(p)})
     return results,predictions
 
-def run_phi(rows,families,cutoff):
+def run_phi(rows,families):
     out=[]
     for held in families:
       train=[r for r in rows if r["family"]!=held and np.isfinite(r["Phi"])]
       test=[r for r in rows if r["family"]==held and np.isfinite(r["Phi"])]
       if len(train)<4 or len(test)<3: continue
-      threshold=select_phi_threshold(
-        np.array([r["Phi"] for r in train]),
-        np.array([r["chaos_label"] for r in train]))
-      if not np.isfinite(threshold): status="TRAIN_SINGLE_CLASS"
+      threshold=select_phi_threshold(np.array([r["Phi"] for r in train]),
+                                     np.array([r["chaos_label"] for r in train]))
+      yt=np.array([r["chaos_label"] for r in test])
+      if not np.isfinite(threshold):
+       status="TRAIN_SINGLE_CLASS"; score=None
       else:
-       yt=np.array([r["chaos_label"] for r in test])
        yp=(np.array([r["Phi"] for r in test])>threshold).astype(int)
-       status="OK"
+       status="OK"; score=balanced_accuracy(yt,yp)
+      fixed=balanced_accuracy(yt,(np.array([r["Phi"] for r in test])>0.773).astype(int))
       out.append({"held_out_family":held,"phi_threshold_train_only":threshold,
-                  "train_rows":len(train),"test_rows":len(test),"status":status,
-                  "test_balanced_accuracy":balanced_accuracy(yt,yp) if status=="OK" else None,
-                  "claimed_threshold_0.773_balanced_accuracy":
-                    balanced_accuracy(yt,(np.array([r["Phi"] for r in test])>0.773).astype(int))
-                    if len(np.unique(yt))>1 else None})
+        "train_rows":len(train),"test_rows":len(test),"status":status,
+        "test_balanced_accuracy":score,"locked_threshold_0.773_balanced_accuracy":fixed})
     return out
 
 def main():
@@ -166,34 +153,35 @@ def main():
     out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
     rows=make_dataset(a)
     if not rows: raise SystemExit("No finite Lyapunov observations generated.")
-    with (out/"dataset.csv").open("w",newline="",encoding="utf-8") as f:
-      w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    def write_csv(name,data,empty_fields):
+      fields=list(data[0]) if data else empty_fields
+      with (out/name).open("w",newline="",encoding="utf-8") as f:
+       w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(data)
+    write_csv("dataset.csv",rows,list(rows[0]))
     model_results,preds=run_models(rows,a.families)
-    with (out/"model_comparison.csv").open("w",newline="",encoding="utf-8") as f:
-      fields=list(model_results[0]) if model_results else ["held_out_family","model","train_rows","test_rows","mse","mae","r2"]
-      w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(model_results)
-    with (out/"predictions.csv").open("w",newline="",encoding="utf-8") as f:
-      fields=list(preds[0]) if preds else ["held_out_family","model","matrix_id","family","n","g","y_true","y_pred"]
-      w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(preds)
-    phi=run_phi(rows,a.families,a.lyapunov_cutoff)
-    with (out/"phi_thresholds.csv").open("w",newline="",encoding="utf-8") as f:
-      fields=list(phi[0]) if phi else ["held_out_family","phi_threshold_train_only","status"]
-      w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(phi)
+    write_csv("model_comparison.csv",model_results,
+      ["held_out_family","model","train_rows","test_rows","mse","mae","r2"])
+    write_csv("predictions.csv",preds,
+      ["held_out_family","model","matrix_id","family","n","g","y_true","y_pred"])
+    phi=run_phi(rows,a.families)
+    write_csv("phi_thresholds.csv",phi,
+      ["held_out_family","phi_threshold_train_only","status"])
     summary={
       "purpose":"synthetic exploratory model comparison; not validation of user-reported claims",
       "target":"finite-time top Lyapunov exponent of x[t+1]=tanh(g W x[t])",
       "split":"leave-one-generator-family-out; all rows from held-out family excluded from fitting",
       "phi_threshold":"selected on training families only; fixed 0.773 also reported as a locked comparator",
       "models":MODEL_FEATURES,"rows":len(rows),"families":a.families,
-      "model_result_rows":len(model_results),"phi_result_rows":len(phi),
+      "rhos":a.rhos,"alphas":a.alphas,"model_result_rows":len(model_results),
+      "phi_result_rows":len(phi),
       "limitations":[
        "synthetic generators only; not user original data",
        "ridge regression is a baseline, not a claim of optimal model",
        "finite-time Lyapunov estimates may mislabel near-zero cases",
-       "same matrix contributes multiple gain rows; matrix_id is retained for grouped bootstrap extensions",
-       "the Phi cutoff search is exploratory and needs nested validation for hyperparameter selection",
+       "multiple gain rows share a matrix_id; use matrix-grouped bootstrap for uncertainty",
+       "Phi threshold is tuned on training families and needs nested validation for model selection",
        "BBP_obs is not computed because its observable and null model remain undefined",
-       "no causal interpretation follows from predictive performance"
+       "predictive performance does not establish causality"
       ]}
     (out/"summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
     print(f"Generated {len(rows)} observations")
