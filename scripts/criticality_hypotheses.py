@@ -71,7 +71,8 @@ def resolvent_contour(w, margin=0.05, points=64):
         raise ValueError("margin must be positive and points >= 8")
     rho = spectral_radius(w)
     if rho == 0.0:
-        raise ValueError("Resolvent contour undefined when rho(W)=0")
+        # The zero-radius contour passes through z=0 in the spectrum.
+        return float("inf"), 0.0
     radius = (1.0 + margin) * rho
     eye = np.eye(w.shape[0], dtype=complex)
     peak = 0.0
