@@ -375,3 +375,12 @@ Investigations suivantes :
 4. KL logits, perplexité et qualité de tâche sur Transformer réel, par tenseur et couche.
 
 Ne pas confondre erreur des poids et sensibilité fonctionnelle. Les chiffres initiaux restent étiquetés RAPPORTÉS, pas REPRODUITS.
+
+### Contrôle fonctionnel synthétique — 84 matrices
+
+Script : `scripts/psi_functional_quantization_audit.py`.
+Cible : (E_X=\|XW-XQ_4(W)\|_F/\|XW\|_F), avec activations gaussiennes, clairsemées et corrélées de rang 16.
+
+Résultats locaux : Spearman(E4,E_X) = 0.9918 (gaussienne), 0.9750 (clairsemée), 0.7725 (corrélée). PSI_Q reste faiblement associé à E_X : -0.1913, -0.1908 et -0.1576 respectivement. Ce contrôle suggère que la distribution des activations modifie le classement, mais il ne valide pas un Transformer ni la propagation multi-couches.
+
+La CI compile et exécute maintenant les deux scripts. Les résultats CI doivent être consultés avant de marquer les tests comme validés.
