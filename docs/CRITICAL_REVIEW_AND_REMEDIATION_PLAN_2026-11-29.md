@@ -29,7 +29,7 @@ R_\delta(W)=\max_{\theta\in\{2\pi j/m\}}
 \left\|\left((1+\delta)\rho(W)e^{i\theta}I-W\right)^{-1}\right\|_2,
 \quad \delta=0.05.
 \]
-C'est un maximum de norme 2 sur un contour circulaire discrétisé. Ce n'est ni une intégrale, ni une constante de Kreiss, ni une frontière exacte de pseudospectre. Le nombre de points doit être conservé dans les métadonnées. Pour \(\rho(W)=0\), les fonctions retournent 0 par convention et le cas doit être signalé.
+C'est un maximum de norme 2 sur un contour circulaire discrétisé. Ce n'est ni une intégrale, ni une constante de Kreiss, ni une frontière exacte de pseudospectre. Le nombre de points doit être conservé dans les métadonnées. Pour \\(\\rho(W)=0\\), le contour par défaut a un rayon nul et passe par le spectre : la résolvante est singulière et le code retourne \\(+\\infty\\).
 
 Cette convention remplace le cercle unité fixe, le contour 1.05 rho et la moyenne du logarithme. Les champs historiques \`log_resolvent_mean\` sont remplacés dans la campagne critique par \`resolvent_peak_grid\`. Ne pas comparer directement des fichiers produits par les anciennes conventions.
 
@@ -39,8 +39,7 @@ Dans \`rnn_model_selection.py\`, \`matrix_id\` ne contient plus \`alpha_w\). La 
 
 ### 1.4 Nested cross-validation
 
-État : NON INTÉGRÉE à ce stade.
-La sélection de ridge alpha, des seuils et de tout hyperparamètre doit être faite dans une boucle interne groupée par \`matrix_id\`. La boucle externe garde des groupes entièrement absents de l'entraînement. Toute standardisation, imputation et sélection de variables doit être ajustée uniquement dans les folds internes. La LOFO actuelle reste exploratoire et ne doit pas être décrite comme nested CV.
+La sélection ridge est intégrée dans une boucle interne LOFO sur les familles d'entraînement uniquement. Le fold externe conserve une famille entière hors entraînement. Les poids d'entraînement et de validation équilibrent les matrices (matrix_id) afin que les variantes gain/alpha ne dominent pas le score. Les seuils de classification restent sélectionnés dans les seules données d'entraînement. Cette nested CV LOFO reste limitée aux familles synthétiques fournies ; une validation externe sur des générateurs ou données réelles indépendants reste nécessaire.
 
 ## 2. Zone marginale et déséquilibre de classes
 
