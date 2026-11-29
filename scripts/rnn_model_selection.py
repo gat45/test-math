@@ -26,15 +26,18 @@ def design(rows, names):
     return np.asarray([[float(r[k]) for k in names] for r in rows], dtype=float)
 
 def fit_ridge(x, y, ridge=1e-6, sample_weight=None):
-    mu=x.mean(axis=0); sd=x.std(axis=0); sd[sd<1e-12]=1.0
-    xs=(x-mu)/sd
-    xa=np.column_stack([np.ones(len(xs)),xs])
     if sample_weight is None:
-        sw=np.ones(len(xs),dtype=float)
+        sw=np.ones(len(x),dtype=float)
     else:
         sw=np.asarray(sample_weight,dtype=float)
-        if sw.shape != (len(xs),) or np.any(sw<=0) or not np.all(np.isfinite(sw)):
+        if sw.shape != (len(x),) or np.any(sw<=0) or not np.all(np.isfinite(sw)):
             raise ValueError("sample_weight must be finite, positive and row-aligned")
+    sw=sw/np.sum(sw)
+    mu=np.average(x,axis=0,weights=sw)
+    variance=np.average((x-mu)**2,axis=0,weights=sw)
+    sd=np.sqrt(variance); sd[sd<1e-12]=1.0
+    xs=(x-mu)/sd
+    xa=np.column_stack([np.ones(len(xs)),xs])
     penalty=np.eye(xa.shape[1])*ridge; penalty[0,0]=0
     beta=np.linalg.solve(xa.T@(sw[:,None]*xa)+penalty,xa.T@(sw*y))
     return mu,sd,beta
@@ -66,17 +69,23 @@ def binary_pr_auc(y_true, scores):
     recall=tp/max(int(np.sum(y==1)),1)
     return float(np.sum((recall-np.r_[0.0,recall[:-1]])*precision))
 
-def balanced_accuracy(y,p):
+def balanced_accuracy(y,p,sample_weight=None):
     y=np.asarray(y,dtype=int); p=np.asarray(p,dtype=int)
-    recalls=[float(np.mean(p[y==c]==c)) for c in (0,1) if np.any(y==c)]
+    w=np.ones(len(y),dtype=float) if sample_weight is None else np.asarray(sample_weight,dtype=float)
+    recalls=[]
+    for cls in (0,1):
+        mask=(y==cls)
+        if np.any(mask):
+            recalls.append(float(np.sum(w[mask]*(p[mask]==cls))/np.sum(w[mask])))
     return float(np.mean(recalls)) if recalls else float("nan")
 
-def select_phi_threshold(phi, labels):
+def select_phi_threshold(phi, labels, sample_weight=None):
     finite=np.isfinite(phi); phi=np.asarray(phi)[finite]; labels=np.asarray(labels)[finite]
+    weights=np.ones(len(phi),dtype=float) if sample_weight is None else np.asarray(sample_weight,dtype=float)[finite]
     if len(phi)<4 or len(np.unique(labels))<2: return float("nan")
     u=np.unique(phi); eps=max(1e-9,float(np.ptp(u))*1e-9)
     candidates=np.r_[u[0]-eps,(u[:-1]+u[1:])/2,u[-1]+eps]
-    scores=[balanced_accuracy(labels,(phi>t).astype(int)) for t in candidates]
+    scores=[balanced_accuracy(labels,(phi>t).astype(int),weights) for t in candidates]
     best=max(range(len(scores)),key=lambda i:scores[i])
     return float(candidates[best])
 
@@ -190,15 +199,18 @@ def run_phi(rows,families):
       train=[r for r in rows if r["family"]!=held and np.isfinite(r["Phi"]) and r["chaos_label"]>=0]
       test=[r for r in rows if r["family"]==held and np.isfinite(r["Phi"]) and r["chaos_label"]>=0]
       if len(train)<4 or len(test)<3: continue
+      train_weights=_matrix_balanced_weights(train)
+      test_weights=_matrix_balanced_weights(test)
       threshold=select_phi_threshold(np.array([r["Phi"] for r in train]),
-                                     np.array([r["chaos_label"] for r in train]))
+                                     np.array([r["chaos_label"] for r in train]),
+                                     train_weights)
       yt=np.array([r["chaos_label"] for r in test])
       if not np.isfinite(threshold):
        status="TRAIN_SINGLE_CLASS"; score=None
       else:
        yp=(np.array([r["Phi"] for r in test])>threshold).astype(int)
-       status="OK"; score=balanced_accuracy(yt,yp)
-      fixed=balanced_accuracy(yt,(np.array([r["Phi"] for r in test])>0.773).astype(int))
+       status="OK"; score=balanced_accuracy(yt,yp,test_weights)
+      fixed=balanced_accuracy(yt,(np.array([r["Phi"] for r in test])>0.773).astype(int),test_weights)
       out.append({"held_out_family":held,"phi_threshold_train_only":threshold,
         "train_rows":len(train),"test_rows":len(test),"status":status,
         "test_balanced_accuracy":score,"locked_threshold_0.773_balanced_accuracy":fixed,
