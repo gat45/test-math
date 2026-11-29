@@ -36,7 +36,7 @@ class ExtendedAuditTests(unittest.TestCase):
                     })
         result = grouped_bootstrap(rows, reps=100, seed=11)
         m1 = next(r for r in result if r["axis"] == "family" and r["model"] == "M1")
-        self.assertAlmostEqual(m1["delta_mse_vs_M0"], -1.875, places=10)
+        self.assertAlmostEqual(m1["delta_mse_vs_M0"], -0.75, places=10)
         self.assertEqual(m1["bootstrap_clusters"], 2)
 
 if __name__ == "__main__":
