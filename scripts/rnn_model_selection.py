@@ -24,12 +24,18 @@ MODEL_FEATURES = {
 def design(rows, names):
     return np.asarray([[float(r[k]) for k in names] for r in rows], dtype=float)
 
-def fit_ridge(x, y, ridge=1e-6):
+def fit_ridge(x, y, ridge=1e-6, sample_weight=None):
     mu=x.mean(axis=0); sd=x.std(axis=0); sd[sd<1e-12]=1.0
     xs=(x-mu)/sd
     xa=np.column_stack([np.ones(len(xs)),xs])
+    if sample_weight is None:
+        sw=np.ones(len(xs),dtype=float)
+    else:
+        sw=np.asarray(sample_weight,dtype=float)
+        if sw.shape != (len(xs),) or np.any(sw<=0) or not np.all(np.isfinite(sw)):
+            raise ValueError("sample_weight must be finite, positive and row-aligned")
     penalty=np.eye(xa.shape[1])*ridge; penalty[0,0]=0
-    beta=np.linalg.solve(xa.T@xa+penalty,xa.T@y)
+    beta=np.linalg.solve(xa.T@(sw[:,None]*xa)+penalty,xa.T@(sw*y))
     return mu,sd,beta
 
 def predict_ridge(model,x):
@@ -81,6 +87,8 @@ def make_dataset(a):
            for g in a.gains:
             lyap=lyapunov_by_gain[g]
             if not np.isfinite(lyap): continue
+            eps=1e-3
+            label=("CHAOS" if lyap>eps else "STABLE" if lyap < -eps else "INDETERMINATE")
             rows.append({
               "obs_id":f"{matrix_id}|alpha_w={alpha_value:g}|g={g:g}",
               "matrix_id":matrix_id,"family":family,"n":n,"seed":seed,
@@ -88,11 +96,42 @@ def make_dataset(a):
               "alpha_w":alpha_value,"r_eff":rpr,"r_entropy":rent,
               "Z":z,"alpha_rho":alpha_rho,"Phi":phi,
               "Gmax":gmax,"resolvent_peak":rsv,"lyapunov":lyap,
-              "chaos_label":int(lyap>a.lyapunov_cutoff)
+              "chaos_label":int(lyap>a.lyapunov_cutoff) if abs(lyap)>a.lyapunov_cutoff else -1,
+              "chaos_status":label
             })
     return rows
 
-def run_models(rows,families):
+def _matrix_balanced_weights(rows):
+    counts={}
+    for r in rows:
+        counts[r["matrix_id"]]=counts.get(r["matrix_id"],0)+1
+    return np.asarray([1.0/counts[r["matrix_id"]] for r in rows],dtype=float)
+
+def _inner_grouped_ridge_score(rows, features, ridge):
+    families=sorted({r["family"] for r in rows})
+    scores=[]
+    for held in families:
+        tr=[r for r in rows if r["family"]!=held]
+        va=[r for r in rows if r["family"]==held]
+        if len(tr)<5 or len(va)<2:
+            continue
+        xt=design(tr,features); xv=design(va,features)
+        mt=np.all(np.isfinite(xt),axis=1); mv=np.all(np.isfinite(xv),axis=1)
+        if mt.sum()<5 or mv.sum()<2:
+            continue
+        yt=np.asarray([r["lyapunov"] for r in tr])[mt]
+        yv=np.asarray([r["lyapunov"] for r in va])[mv]
+        weights=_matrix_balanced_weights(np.asarray(tr,dtype=object)[mt].tolist())
+        model=fit_ridge(xt[mt],yt,ridge,weights)
+        scores.append(regression_metrics(yv,predict_ridge(model,xv[mv]))["mse"])
+    return float(np.mean(scores)) if scores else float("inf")
+
+def run_models(rows,families,ridge_grid=(1e-6,1e-4,1e-2,1.0)):
+    """Outer LOFO; ridge is selected only inside outer-training families.
+
+    Rows sharing matrix_id (including alpha/gain variants) receive equal total
+    training weight. The held-out family is never used for preprocessing/tuning.
+    """
     results=[]; predictions=[]
     for held in families:
       train=[r for r in rows if r["family"]!=held]
@@ -104,10 +143,20 @@ def run_models(rows,families):
        xtr=design(train,features); xte=design(test,features)
        mtr=np.all(np.isfinite(xtr),axis=1); mte=np.all(np.isfinite(xte),axis=1)
        if mtr.sum()<10 or mte.sum()<3: continue
-       model=fit_ridge(xtr[mtr],ytr[mtr])
+       tr_valid=np.asarray(train,dtype=object)[mtr].tolist()
+       x_train=xtr[mtr]; y_train=ytr[mtr]
+       weights=_matrix_balanced_weights(tr_valid)
+       tuning=[(float(_inner_grouped_ridge_score(tr_valid,features,ridge)),float(ridge))
+               for ridge in ridge_grid]
+       finite=[item for item in tuning if np.isfinite(item[0])]
+       selected=min(finite,key=lambda item:item[0])[1] if finite else float(ridge_grid[0])
+       model=fit_ridge(x_train,y_train,selected,weights)
        pred=predict_ridge(model,xte[mte])
        results.append({"held_out_family":held,"model":model_name,
+                       "selected_ridge_inner_cv":selected,
+                       "inner_cv_mse":min((x[0] for x in finite),default=float("nan")),
                        "train_rows":int(mtr.sum()),"test_rows":int(mte.sum()),
+                       "train_matrices":len({r["matrix_id"] for r in tr_valid}),
                        **regression_metrics(yte[mte],pred)})
        for r,p in zip(np.asarray(test,dtype=object)[mte],pred):
         predictions.append({"held_out_family":held,"model":model_name,
@@ -150,7 +199,9 @@ def main():
     ap.add_argument("--burn",type=int,default=250)
     ap.add_argument("--horizon",type=int,default=20)
     ap.add_argument("--resolvent-points",type=int,default=32)
-    ap.add_argument("--lyapunov-cutoff",type=float,default=1e-3)
+    ap.add_argument("--lyapunov-cutoff",type=float,default=1e-3,
+                    help="Numerical indifference band; labels inside +/- cutoff are indeterminate.")
+    ap.add_argument("--ridge-grid",nargs="+",type=float,default=[1e-6,1e-4,1e-2,1.0])
     ap.add_argument("--lyapunov-seed-offset",type=int,default=900001)
     a=ap.parse_args()
     if any(n<2 for n in a.n): raise SystemExit("All dimensions must be >= 2")
@@ -163,7 +214,7 @@ def main():
       with (out/name).open("w",newline="",encoding="utf-8") as f:
        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(data)
     write_csv("dataset.csv",rows,list(rows[0]))
-    model_results,preds=run_models(rows,a.families)
+    model_results,preds=run_models(rows,a.families,a.ridge_grid)
     write_csv("model_comparison.csv",model_results,
       ["held_out_family","model","train_rows","test_rows","mse","mae","r2"])
     write_csv("predictions.csv",preds,
@@ -174,7 +225,10 @@ def main():
     summary={
       "purpose":"synthetic exploratory model comparison; not validation of user-reported claims",
       "target":"finite-time top Lyapunov exponent of x[t+1]=tanh(g W x[t])",
-      "split":"leave-one-generator-family-out; all rows from held-out family excluded from fitting",
+      "split":"outer leave-one-family-out; inner leave-one-family-out selects ridge; preprocessing is fit on outer training only",
+      "ridge_grid":a.ridge_grid,
+      "matrix_weighting":"each matrix_id has equal total training weight despite alpha/gain rows",
+      "label_policy":"CHAOS/STABLE only outside +/- lyapunov_cutoff; otherwise INDETERMINATE (-1); this is a numerical band, not 3-SE unless repeated estimates are supplied.",
       "phi_threshold":"selected on training families only; fixed 0.773 also reported as a locked comparator",
       "models":MODEL_FEATURES,"rows":len(rows),"families":a.families,
       "rhos":a.rhos,"alphas":a.alphas,"model_result_rows":len(model_results),
@@ -182,7 +236,9 @@ def main():
       "limitations":[
        "synthetic generators only; not user original data",
        "ridge regression is a baseline, not a claim of optimal model",
-       "finite-time Lyapunov estimates may mislabel near-zero cases",
+       "finite-time Lyapunov estimates near zero are explicitly INDETERMINATE",
+       "alpha variants share one matrix_id and one Lyapunov target; matrix-balanced weights prevent row-count domination",
+       "nested ridge selection uses inner leave-one-family-out; families fewer than two usable groups can make tuning unavailable",
        "multiple gain rows share a matrix_id; use matrix-grouped bootstrap for uncertainty",
        "Phi threshold is tuned on training families and needs nested validation for model selection",
        "BBP_obs is not computed because its observable and null model remain undefined",
