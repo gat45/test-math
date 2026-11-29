@@ -36,7 +36,7 @@ def entropy_rank(w: np.ndarray) -> float:
     return float(np.exp(-np.sum(p * np.log(p))))
 
 def transient_gain(w: np.ndarray, horizon: int = 30) -> Tuple[float, int]:
-    p = np.eye(w.shape[0]); best, best_k = 0.0, 0
+    p = np.eye(w.shape[0]); best, best_k = 1.0, 0
     for k in range(1, horizon + 1):
         p = w @ p
         gain = float(np.linalg.svd(p, compute_uv=False)[0])
