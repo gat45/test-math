@@ -40,7 +40,10 @@ def make_matrix(family, n, seed, rho):
         if n > 1:
             w += np.diag(np.full(n - 1, 0.45), 1)
     elif family == "sparse":
+        # Random sparse off-diagonal graph plus nonzero self-loops. The
+        # diagonal prevents a finite sparse draw from being nilpotent (rho=0).
         w = a * (rng.random((n, n)) < 0.12)
+        w += np.diag(rng.uniform(0.1, 0.5, size=n))
     elif family == "lowrank":
         rank = max(1, n // 8)
         w = (rng.normal(size=(n, rank)) @ rng.normal(size=(rank, n))) / n + 0.15 * a
