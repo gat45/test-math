@@ -34,6 +34,13 @@ The proposed classification boundary is separate:
 
 Do not set \(\lambda=\gamma\). The \(\Phi\) classifier and \(\Psi\) regressor answer different questions.
 
+### Notation variants — do not mix them
+
+An older exploratory proposal used \(Z_{\mathrm{SVD}}=\sigma_1/(\operatorname{median}(\sigma_i)+\varepsilon)\). This is a separate singular-value contrast, not the current RNN definition \(Z=\alpha_w\rho H\). An ESN normalization \(Z_{\mathrm{norm}}=\rho(W)/\operatorname{median}|\lambda_i(W)|\) is also separate. Do not reuse the historical \(A,\gamma,\beta\) across these definitions without refitting.
+
+A prior 512×512 INT4/INT8 quantization prototype with \(A=\gamma=\beta=1\) is a separate quantization experiment. It does not validate the current RNN predictor.
+
+
 ## 2. What the code does
 
 The script scripts/psi_model.py reads dataset.csv produced by scripts/rnn_extended_audit.py. It:
