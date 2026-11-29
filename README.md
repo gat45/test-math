@@ -1,6 +1,6 @@
 # test-math — RNN / DMFT / non-normality / BBP audit
 
-This repository contains an evidence-aware research dossier and reproducible **synthetic falsification harness** for the proposed recurrent-network relations.
+This repository contains an evidence-aware research dossier and reproducible **synthetic falsification harness** for proposed recurrent-network relations.
 
 ## Start here
 
@@ -11,36 +11,30 @@ This repository contains an evidence-aware research dossier and reproducible **s
 - [Extended audit: corrected Lyapunov, M0–M4, LOFO/LODO, grouped bootstrap](scripts/rnn_extended_audit.py)
 - [Full audit of supplied code and provenance questions](docs/EXTENDED_RNN_CODE_AUDIT_2026-11-29.md)
 - [Cross-review, corrections and investigation plan](docs/REVIEW_AND_INVESTIGATION_PLAN_2026-11-29.md)
-- [Consolidated spectral framework: equations, metrics and falsification plan](docs/SPECTRAL_FRAMEWORK_CONSOLIDATED.md)
-- [Spectral metrology: equations, conclusions and open questions](docs/SPECTRAL_METROLOGY_EQUATIONS_AND_OPEN_QUESTIONS_2026-11-29.md)
+- [Consolidated spectral framework](docs/SPECTRAL_FRAMEWORK_CONSOLIDATED.md)
+- [Spectral metrology equations and open questions](docs/SPECTRAL_METROLOGY_EQUATIONS_AND_OPEN_QUESTIONS_2026-11-29.md)
+- [Controlled criticality hypotheses H1–H8](docs/CONTROLLED_CRITICALITY_HYPOTHESES_2026-11-29.md)
+- [Controlled criticality experiment script](scripts/criticality_hypotheses.py)
+- [Controlled criticality unit tests](tests/test_criticality_hypotheses.py)
 - [Spectral framework implementation](scripts/spectral_framework.py)
 - [Spectral framework unit tests](tests/test_spectral_framework.py)
-- [Test protocol and interpretation](docs/RNN_DMFT_BBP_AUDIT.md#8-protocole-expérimental)
-- [Sources](docs/RNN_DMFT_BBP_AUDIT.md#11-littérature-et-sources)
 
 ## Run
 
 Requirements: Python 3.10+ and NumPy.
 
-~~~bash
-python -m pip install -r requirements.txt
-python scripts/rnn_hypothesis_tests.py --out results/run_001 --n 32 64 --seeds 0 1 2
-python scripts/rnn_model_selection.py --out results/model_selection --n 24 40 --seeds 0 1 2 3 4 5 6 7
-python scripts/rnn_extended_audit.py --out results/extended_audit --n 24 40 --seeds 0 1 2 3 4 5
-~~~
+    python -m pip install -r requirements.txt
+    python -m unittest discover -s tests -v
+    python scripts/criticality_hypotheses.py --out results/criticality --n 32 64 128 --seeds 0 1 2 3 --rho-targets 0.7 0.9 1.1 --shears 0.1 0.3 0.6 --gains 0.6 0.8 1.0 1.2 1.4
 
-The extended audit writes dataset, fold metrics, out-of-fold predictions, train-only Phi thresholds, matrix-cluster bootstrap intervals, and a summary JSON. It compares M0 against M1–M4 with leave-one-generator-family-out (LOFO) and leave-one-dimension-out (LODO) validation. All reported outputs are synthetic diagnostics.
+The experiment writes matrix/gain/repeat observations, per-matrix summaries, paired normal-versus-triangular comparisons and a JSON hypothesis record. The paired matrices have identical eigenvalues. Gaussian controls are radius-matched, not isospectral.
 
-The first script writes metrics.csv and summary.json. The second writes dataset.csv, model_comparison.csv, predictions.csv, phi_thresholds.csv, and summary.json.
+## Interpretation
 
-The scripts use generated matrices. They do **not** reproduce or validate previously reported values such as R²≈0.997, 99.2% classification accuracy, Φc≈0.773, A=2.099, γ=0.650, or β=0.800. Those require the original data, code, split manifest, and exact observable definitions.
-
-## Evidence labels
-
-- **ESTABLISHED**: follows from the stated mathematics or a cited result.
-- **SUPPORTED CONTEXT**: established in related models, not automatically transferable.
-- **HYPOTHESIS**: proposed relation that this repository can test.
-- **UNVERIFIED CLAIM**: numerical result reported without reproducible artefacts.
-- **NOT IDENTIFIABLE**: the available definitions do not specify a unique test.
+- Local stability of the origin: exactly g_c = 1/rho(W), from J(0)=gW.
+- Nonlinear Lyapunov transition: measured separately along the nonlinear trajectory. It can be unresolved on the chosen gain grid.
+- Transient amplification: measured as max ||(gW)^k||_2, including k=0.
+- Resolvent contour values are diagnostics, not exact Kreiss constants.
+- Synthetic outputs do not validate previously reported R²≈0.997, 99.2% accuracy, Φc≈0.773, factor-five separation, or 5–10% transient growth without original data and manifests.
 
 No synthetic output is evidence of empirical validity on biological, industrial, or real-world data.
