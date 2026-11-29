@@ -100,3 +100,34 @@ Le mode historique utilise une échelle max-abs divisée par qmax. Après cette 
 - la stabilité de la campagne de 84 matrices.
 
 La CI doit confirmer l'exécution de ces tests. Le résultat CI reste en attente tant que le workflow GitHub Actions n'a pas terminé.
+
+## 7. Contrôle fonctionnel synthétique sur activations — 84 couches linéaires
+
+Script : [`scripts/psi_functional_quantization_audit.py`](../scripts/psi_functional_quantization_audit.py).
+
+Une campagne locale de contrôle a réutilisé les 84 matrices corrigées. Pour chaque matrice, elle a mesuré :
+
+[
+E_X=\frac{\|XW-XQ_4(W)\|_F}{\|XW\|_F}
+]
+
+Trois distributions d'entrée ont été testées : gaussienne isotrope, clairsemée (5 % de valeurs actives) et corrélée de rang 16 avec un faible bruit isotrope.
+
+Résultats de Spearman rapportés par l'exécution locale :
+
+| Cible | PSI_Q | Z | r_eff | E4 |
+|---|---:|---:|---:|---:|
+| E4 poids | -0.1930 | -0.2075 | +0.2610 | +1.000 |
+| E_X gaussienne | -0.1913 | -0.2056 | +0.2568 | +0.9918 |
+| E_X clairsemée | -0.1908 | -0.2060 | +0.2698 | +0.9750 |
+| E_X corrélée | -0.1576 | -0.1720 | +0.1876 | +0.7725 |
+
+Pearson entre E4 et E_X : gaussienne +0.99997 ; clairsemée +0.99984 ; corrélée +0.99644.
+
+Interprétation :
+- Dans ce contrôle linéaire synthétique, PSI_Q ne prédit pas mieux l'erreur fonctionnelle.
+- L'erreur de poids est un très bon proxy pour les deux distributions isotrope et clairsemée testées.
+- La distribution corrélée réduit le classement E4/E_X à Spearman 0.7725 : la distribution des activations change donc le classement de façon non négligeable.
+- Ce résultat ne teste ni les interactions entre couches, ni les résidus, ni les logits d'un Transformer. Il ne valide pas FID ni (S_l).
+
+Reproduction : lancer `python scripts/psi_functional_quantization_audit.py --out results/psi_functional_audit`. Les valeurs ci-dessus sont un contrôle local synthétique ; la CI doit confirmer le smoke test du script et des tests unitaires.
