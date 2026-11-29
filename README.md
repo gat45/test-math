@@ -152,7 +152,7 @@ Le mode --symmetric-codes est conservé comme contrôle : avec l'échelle max-ab
 
 Exécution :
 
-    python -m unittest tests.test_factor_interaction_discovery -v
+    python -m unittest discover -s tests -p test_factor_interaction_discovery.py -v
     python scripts/factor_interaction_discovery.py --demo --out results/factor_interactions
     python scripts/sobol_interaction_benchmark.py --kind pair_triple --n 20000 --out results/sobol
     python scripts/quantization_pairwise_design.py design --units layer0,layer1,layer2 --out results/quant_pair_design.csv
